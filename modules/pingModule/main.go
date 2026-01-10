@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 
 	"github.com/hashicorp/go-plugin"
@@ -17,8 +18,8 @@ type PingService struct {
 	Repo *PingRepository
 }
 
-func (s *PingService) GetHandlerPattern() []shared.HandlerDefinition {
-	return []shared.HandlerDefinition{
+func (s *PingService) GetHandlerPattern() []*shared.HandlerDefinitionProto {
+	return []*shared.HandlerDefinitionProto{
 		{
 			Method:     "GET",
 			Path:       "/pingModule",
@@ -27,7 +28,7 @@ func (s *PingService) GetHandlerPattern() []shared.HandlerDefinition {
 	}
 }
 
-func (s *PingService) CallFunc(funcName string, params map[string]any) (map[string]any, error) {
+func (s *PingService) CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error) {
 	switch funcName {
 	case "execute_ping":
 		return map[string]any{"message": s.Repo.GetData()}, nil
@@ -38,10 +39,12 @@ func (s *PingService) CallFunc(funcName string, params map[string]any) (map[stri
 
 func main() {
 	service := &PingService{Repo: &PingRepository{}}
+
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: shared.HandshakeConfig,
 		Plugins: map[string]plugin.Plugin{
 			"module": &shared.ModulePlugin{Impl: service},
 		},
+		GRPCServer: plugin.DefaultGRPCServer,
 	})
 }

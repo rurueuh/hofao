@@ -42,9 +42,10 @@ func (s *Service) LoadPlugin(name string) error {
 	}
 
 	client := plugin.NewClient(&plugin.ClientConfig{
-		HandshakeConfig: shared.HandshakeConfig,
-		Plugins:         map[string]plugin.Plugin{"module": &shared.ModulePlugin{}},
-		Cmd:             exec.Command(path),
+		HandshakeConfig:  shared.HandshakeConfig,
+		AllowedProtocols: []plugin.Protocol{plugin.ProtocolGRPC},
+		Plugins:          map[string]plugin.Plugin{"module": &shared.ModulePlugin{}},
+		Cmd:              exec.Command(path),
 	})
 
 	rpcClient, err := client.Client()

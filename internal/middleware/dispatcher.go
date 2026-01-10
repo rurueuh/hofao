@@ -13,12 +13,12 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			return
 		}
 
-		params := make(map[string]interface{})
+		params := make(map[string]any)
 		for k, v := range c.Request.URL.Query() {
 			params[k] = v[0]
 		}
 
-		res, err := entry.Module.CallFunc(entry.TargetFunc, params)
+		res, err := entry.Module.CallFunc(c.Request.Context(), entry.TargetFunc, params)
 		if err != nil {
 			c.JSON(500, gin.H{"error": err.Error()})
 			c.Abort()

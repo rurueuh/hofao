@@ -1,15 +1,12 @@
 package shared
 
 import (
-	"encoding/gob"
-	"net/rpc"
+	"context"
+	"encoding/json"
 
 	"github.com/hashicorp/go-plugin"
+	"google.golang.org/grpc"
 )
-
-func init() {
-	gob.Register(map[string]interface{}{})
-}
 
 var HandshakeConfig = plugin.HandshakeConfig{
 	ProtocolVersion:  1,
@@ -17,58 +14,70 @@ var HandshakeConfig = plugin.HandshakeConfig{
 	MagicCookieValue: "Hufao",
 }
 
-type HandlerDefinition struct {
-	Method     string
-	Path       string
-	TargetFunc string
-}
-
 type Module interface {
-	GetHandlerPattern() []HandlerDefinition
-	CallFunc(funcName string, params map[string]interface{}) (map[string]interface{}, error)
-}
-
-type ModuleRPCServer struct {
-	Impl Module
-}
-
-func (s *ModuleRPCServer) GetHandlerPattern(args interface{}, resp *[]HandlerDefinition) error {
-	*resp = s.Impl.GetHandlerPattern()
-	return nil
-}
-
-func (s *ModuleRPCServer) CallFunc(args []interface{}, resp *map[string]interface{}) error {
-	funcName := args[0].(string)
-	params := args[1].(map[string]interface{})
-	result, err := s.Impl.CallFunc(funcName, params)
-	*resp = result
-	return err
-}
-
-type ModuleRPCClient struct {
-	client *rpc.Client
-}
-
-func (c *ModuleRPCClient) GetHandlerPattern() []HandlerDefinition {
-	var resp []HandlerDefinition
-	_ = c.client.Call("Plugin.GetHandlerPattern", new(interface{}), &resp)
-	return resp
-}
-
-func (c *ModuleRPCClient) CallFunc(funcName string, params map[string]interface{}) (map[string]interface{}, error) {
-	var resp map[string]interface{}
-	err := c.client.Call("Plugin.CallFunc", []interface{}{funcName, params}, &resp)
-	return resp, err
+	GetHandlerPattern() []*HandlerDefinitionProto
+	CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error)
 }
 
 type ModulePlugin struct {
+	plugin.Plugin
 	Impl Module
 }
 
-func (p *ModulePlugin) Server(*plugin.MuxBroker) (interface{}, error) {
-	return &ModuleRPCServer{Impl: p.Impl}, nil
+func (p *ModulePlugin) GRPCServer(broker *plugin.GRPCBroker, s *grpc.Server) error {
+	RegisterModuleServer(s, &GRPCServer{Impl: p.Impl})
+	return nil
 }
 
-func (p *ModulePlugin) Client(b *plugin.MuxBroker, c *rpc.Client) (interface{}, error) {
-	return &ModuleRPCClient{client: c}, nil
+func (p *ModulePlugin) GRPCClient(ctx context.Context, broker *plugin.GRPCBroker, c *grpc.ClientConn) (interface{}, error) {
+	return &GRPCClient{client: NewModuleClient(c)}, nil
+}
+
+type GRPCServer struct {
+	UnimplementedModuleServer
+	Impl Module
+}
+
+func (m *GRPCServer) GetHandlerPattern(ctx context.Context, req *Empty) (*HandlerDefinitions, error) {
+	return &HandlerDefinitions{Handlers: m.Impl.GetHandlerPattern()}, nil
+}
+
+func (m *GRPCServer) CallFunc(ctx context.Context, req *CallRequest) (*CallResponse, error) {
+	var params map[string]any
+	json.Unmarshal([]byte(req.ParamsJson), &params)
+
+	result, err := m.Impl.CallFunc(ctx, req.FuncName, params)
+	if err != nil {
+		return &CallResponse{Error: err.Error()}, nil
+	}
+
+	resBytes, _ := json.Marshal(result)
+	return &CallResponse{ResultJson: string(resBytes)}, nil
+}
+
+type GRPCClient struct {
+	client ModuleClient
+}
+
+func (m *GRPCClient) GetHandlerPattern() []*HandlerDefinitionProto {
+	res, err := m.client.GetHandlerPattern(context.Background(), &Empty{})
+	if err != nil {
+		return nil
+	}
+	return res.Handlers
+}
+
+func (m *GRPCClient) CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error) {
+	paramsBytes, _ := json.Marshal(params)
+	res, err := m.client.CallFunc(ctx, &CallRequest{
+		FuncName:   funcName,
+		ParamsJson: string(paramsBytes),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var result map[string]any
+	json.Unmarshal([]byte(res.ResultJson), &result)
+	return result, nil
 }

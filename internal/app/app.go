@@ -16,15 +16,8 @@ func New() *App {
 	cfg := config.LoadConfig()
 	db := NewDatabase(cfg)
 
-	// pingHandler := pinghdl.NewPingHandler()
-
-	// userRepo := userrepo.NewUserRepository(db)
-	// userService := usersrv.NewUserService(userRepo)
-	// userHandler := userhdl.NewUserHandler(userService)
-
 	r := NewRouter()
 	NewRoute(r)
-	// PluginLoader(r)
 
 	return &App{Config: cfg, DB: db, Router: r}
 }
