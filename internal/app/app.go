@@ -1,14 +1,7 @@
 package app
 
 import (
-	"time"
-
 	"github.com/gin-gonic/gin"
-	"github.com/rurueuh/hofaoAPI/internal/handlers/pinghdl"
-	"github.com/rurueuh/hofaoAPI/internal/handlers/userhdl"
-	"github.com/rurueuh/hofaoAPI/internal/middleware"
-	"github.com/rurueuh/hofaoAPI/internal/repository/userrepo"
-	"github.com/rurueuh/hofaoAPI/internal/service/usersrv"
 	"github.com/rurueuh/hofaoAPI/pkg/config"
 	"gorm.io/gorm"
 )
@@ -19,27 +12,19 @@ type App struct {
 	Router *gin.Engine
 }
 
-func New(cfg *config.Config, db *gorm.DB) *App {
+func New() *App {
+	cfg := config.LoadConfig()
+	db := NewDatabase(cfg)
 
-	pingHandler := pinghdl.NewPingHandler()
+	// pingHandler := pinghdl.NewPingHandler()
 
-	userRepo := userrepo.NewUserRepository(db)
-	userService := usersrv.NewUserService(userRepo)
-	userHandler := userhdl.NewUserHandler(userService)
+	// userRepo := userrepo.NewUserRepository(db)
+	// userService := usersrv.NewUserService(userRepo)
+	// userHandler := userhdl.NewUserHandler(userService)
 
-	r := gin.Default()
-
-	r.Use(middleware.TimeoutMiddleware(120 * time.Second))
-
-	v1 := r.Group("/api/v1")
-	{
-		v1.GET("/ping", pingHandler.Ping)
-		protected := v1.Group("/")
-		protected.Use(middleware.AuthMiddleware(cfg.AuthToken))
-		{
-			protected.GET("/users/:id", userHandler.GetUser)
-		}
-	}
+	r := NewRouter()
+	NewRoute(r)
+	// PluginLoader(r)
 
 	return &App{Config: cfg, DB: db, Router: r}
 }

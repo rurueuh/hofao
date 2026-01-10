@@ -1,0 +1,34 @@
+basePath: /api/v1
+definitions:
+  ping.PingResponse:
+    properties:
+      message:
+        example: pong
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API du projet Hofao
+  title: Hofao
+  version: "1.0"
+paths:
+  /ping:
+    get:
+      description: Récupère le statut du serveur
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ping.PingResponse'
+      summary: Tester la disponibilité
+      tags:
+      - System
+securityDefinitions:
+  AuthToken:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
