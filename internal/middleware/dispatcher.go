@@ -7,7 +7,7 @@ import (
 
 func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		entry, exists := svc.GetRoute(c.Request.Method, c.Request.URL.Path)
+		entry, module, exists := svc.GetRoute(c.Request.Method, c.Request.URL.Path)
 		if !exists {
 			c.Next()
 			return
@@ -18,7 +18,8 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			params[k] = v[0]
 		}
 
-		res, err := entry.Module.CallFunc(c.Request.Context(), entry.TargetFunc, params)
+		mod := *module
+		res, err := mod.CallFunc(c.Request.Context(), entry.TargetFunc, params)
 		if err != nil {
 			c.JSON(500, gin.H{"error": err.Error()})
 			c.Abort()

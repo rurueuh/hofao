@@ -25,8 +25,12 @@ func NewRoute(r *gin.Engine) {
 
 	v1 := r.Group("/api/v1")
 	{
-		v1.POST("/plugin", pluginHandler.LoadPlugin)
-		v1.DELETE("/plugin", pluginHandler.UnloadPlugin)
+		pluginGroup := v1.Group("/plugin")
+		{
+			pluginGroup.POST("/", pluginHandler.LoadPlugin)
+			pluginGroup.DELETE("/", pluginHandler.UnloadPlugin)
+			pluginGroup.GET("/", pluginHandler.GetPlugin)
+		}
 		v1.GET("/ping", pingHandler.Ping)
 	}
 }

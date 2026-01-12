@@ -41,3 +41,7 @@ func (h *Handler) UnloadPlugin(c *gin.Context) {
 	}
 	c.Status(http.StatusNoContent)
 }
+
+func (h *Handler) GetPlugin(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"plugin": "h.service.GetPlugins()"})
+}

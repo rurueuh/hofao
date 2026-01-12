@@ -9,29 +9,16 @@ import (
 	"github.com/rurueuh/hofaoAPI/shared"
 )
 
-type RouteEntry struct {
-	Module     shared.Module
-	TargetFunc string
-}
-
-type PluginInstance struct {
-	Client *plugin.Client
-	Module shared.Module
-	Routes []string
-}
-
 type Service struct {
-	repo      *Repository
-	mu        sync.RWMutex
-	routes    map[string]RouteEntry
-	instances map[string]*PluginInstance
+	repo    *Repository
+	mu      sync.RWMutex
+	plugins map[string]ActivePlugin
 }
 
 func NewService(repo *Repository) *Service {
 	return &Service{
-		repo:      repo,
-		routes:    make(map[string]RouteEntry),
-		instances: make(map[string]*PluginInstance),
+		repo:    repo,
+		plugins: make(map[string]ActivePlugin),
 	}
 }
 
@@ -66,22 +53,31 @@ func (s *Service) LoadPlugin(name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	instance := &PluginInstance{
-		Client: client,
-		Module: module,
-		Routes: make([]string, 0),
+	metadata := PluginMetadata{
+		Name:       name,
+		BinaryPath: path,
 	}
 
+	instance := ActivePlugin{
+		Client:   client,
+		Metadata: metadata,
+		Module:   module,
+	}
+
+	if instance.Routes == nil {
+		instance.Routes = map[string]map[RequestType]RouteEntry{}
+	}
 	for _, def := range patterns {
-		key := fmt.Sprintf("%s:%s", def.Method, def.Path)
-		s.routes[key] = RouteEntry{
-			Module:     module,
-			TargetFunc: def.TargetFunc,
+		_, ok := instance.Routes[def.Path]
+		if !ok {
+			instance.Routes[def.Path] = make(map[RequestType]RouteEntry)
 		}
-		instance.Routes = append(instance.Routes, key)
+		instance.Routes[def.Path][RequestType(def.Method)] = RouteEntry{def.TargetFunc}
 	}
 
-	s.instances[name] = instance
+	fmt.Printf("data: %v", instance.Routes)
+
+	s.plugins[name] = instance
 
 	return nil
 }
@@ -90,26 +86,37 @@ func (s *Service) UnloadPlugin(name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	instance, ok := s.instances[name]
-	fmt.Printf("data: %v\n", s.instances)
-	if !ok {
-		return fmt.Errorf("plugin %s not found", name)
-	}
+	// if !ok {
+	// 	return fmt.Errorf("plugin %s not found", name)
+	// }
 
-	for _, routeKey := range instance.Routes {
-		delete(s.routes, routeKey)
-	}
+	// for _, routeKey := range instance.Routes {
+	// 	delete(s.routes, routeKey)
+	// }
 
-	instance.Client.Kill()
-	delete(s.instances, name)
+	// instance.Client.Kill()
+	// delete(s.instances, name)
 
 	return nil
 }
 
-func (s *Service) GetRoute(method, path string) (RouteEntry, bool) {
+func (s *Service) GetRoute(method, path string) (*RouteEntry, *shared.Module, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	key := fmt.Sprintf("%s:%s", method, path)
-	entry, ok := s.routes[key]
-	return entry, ok
+
+	fmt.Printf("data: %v", s.plugins)
+	for _, route := range s.plugins {
+		entry, ok := route.Routes[path][RequestType(method)]
+		if ok {
+			return &entry, &route.Module, true
+		}
+	}
+	return nil, nil, false
+}
+
+func (s *Service) GetPlugins() map[string]PluginDTO {
+
+	pluginObject := make(map[string]PluginDTO)
+
+	return &s.instances
 }
