@@ -1,7 +1,6 @@
 package plugin
 
 import (
-	"fmt"
 	"os/exec"
 	"sync"
 
@@ -75,8 +74,6 @@ func (s *Service) LoadPlugin(name string) error {
 		instance.Routes[def.Path][RequestType(def.Method)] = RouteEntry{def.TargetFunc}
 	}
 
-	fmt.Printf("data: %v", instance.Routes)
-
 	s.plugins[name] = instance
 
 	return nil
@@ -104,7 +101,6 @@ func (s *Service) GetRoute(method, path string) (*RouteEntry, *shared.Module, bo
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	fmt.Printf("data: %v", s.plugins)
 	for _, route := range s.plugins {
 		entry, ok := route.Routes[path][RequestType(method)]
 		if ok {
@@ -115,8 +111,11 @@ func (s *Service) GetRoute(method, path string) (*RouteEntry, *shared.Module, bo
 }
 
 func (s *Service) GetPlugins() map[string]PluginDTO {
-
 	pluginObject := make(map[string]PluginDTO)
 
-	return &s.instances
+	for k, v := range s.plugins {
+		pluginObject[k] = v.ToDTO()
+	}
+
+	return pluginObject
 }
