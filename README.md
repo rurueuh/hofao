@@ -31,6 +31,63 @@ graph TD
     Dispatcher -.-> Contract
 ```
 
+Example of implementation
+
+```mermaid
+graph TB
+    %% Nodes
+    Client((Client Requests))
+
+    subgraph Host_Process [Hofao Host - Main Process]
+        direction TB
+        A[API Gateway / Gin]
+        B[Plugin Manager Service]
+        C[Dispatcher Middleware]
+        
+        A --> C
+        C --> B
+    end
+
+    %% Central Communication Point
+    Bridge{{"gRPC Communication Bridge"}}
+
+    subgraph Addon_1 [Plugin Ping - Process B]
+        direction TB
+        P1[gRPC Server 1]
+        L1[Logic: Ping/Status]
+    end
+
+    subgraph Addon_2 [Plugin Auth - Process C]
+        direction TB
+        P2[gRPC Server 2]
+        L2[Logic: User Auth]
+    end
+
+    subgraph Addon_N [Plugin Analytics - Process D]
+        direction TB
+        P3[gRPC Server 3]
+        L3[Logic: Statistics]
+    end
+
+    %% Connections
+    Client -- "HTTP Request" --> A
+
+    B <== "Multiplexed Connections" ==> Bridge
+    
+    Bridge <== "/pingModule" ==> P1
+    Bridge <== "/auth" ==> P2
+    Bridge <== "/stats" ==> P3
+
+    %% Styling - Strictly separated for compatibility
+    classDef host fill:#1e272e,stroke:#0984e3,stroke-width:2px,color:#fff
+    classDef plugin fill:#1e272e,stroke:#00b894,stroke-width:2px,color:#fff
+    classDef bridge fill:#2f3542,stroke:#f1c40f,stroke-width:2px,color:#f1c40f
+    
+    class A,B,C host
+    class P1,L1,P2,L2,P3,L3 plugin
+    class Bridge bridge
+```
+
 ## 3. Request Flow
 
 The `Dispatcher` middleware intercepts incoming requests to determine if they should be handled by a loaded plugin.
