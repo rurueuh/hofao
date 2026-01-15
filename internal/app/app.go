@@ -15,9 +15,10 @@ type App struct {
 func New() *App {
 	cfg := config.LoadConfig()
 	db := NewDatabase(cfg)
+	logger := NewLogger()
 
-	r := NewRouter()
-	NewRoute(r)
+	r := NewRouter(logger)
+	NewRoute(r, logger)
 
 	return &App{Config: cfg, DB: db, Router: r}
 }

@@ -4,19 +4,22 @@ import (
 	"os/exec"
 	"sync"
 
+	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-plugin"
 	"github.com/rurueuh/hofaoAPI/shared"
 )
 
 type Service struct {
 	repo    *Repository
+	logger  hclog.Logger
 	mu      sync.RWMutex
 	plugins map[string]ActivePlugin
 }
 
-func NewService(repo *Repository) *Service {
+func NewService(repo *Repository, logger hclog.Logger) *Service {
 	return &Service{
 		repo:    repo,
+		logger:  logger.Named("plugin_manager"),
 		plugins: make(map[string]ActivePlugin),
 	}
 }
@@ -27,11 +30,14 @@ func (s *Service) LoadPlugin(name string) error {
 		return err
 	}
 
+	s.logger.Info("start_plugin", "name", name)
+
 	client := plugin.NewClient(&plugin.ClientConfig{
 		HandshakeConfig:  shared.HandshakeConfig,
 		AllowedProtocols: []plugin.Protocol{plugin.ProtocolGRPC},
 		Plugins:          map[string]plugin.Plugin{"module": &shared.ModulePlugin{}},
 		Cmd:              exec.Command(path),
+		Logger:           s.logger,
 	})
 
 	rpcClient, err := client.Client()

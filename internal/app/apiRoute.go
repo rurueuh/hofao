@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/gin-gonic/gin"
+	"github.com/hashicorp/go-hclog"
 	"github.com/rurueuh/hofaoAPI/internal/middleware"
 	"github.com/rurueuh/hofaoAPI/internal/ping"
 	"github.com/rurueuh/hofaoAPI/internal/plugin"
@@ -9,14 +10,14 @@ import (
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
-func NewRoute(r *gin.Engine) {
+func NewRoute(r *gin.Engine, logger hclog.Logger) {
 
 	pingRepository := ping.NewRepository()
 	pingService := ping.NewService(pingRepository)
 	pingHandler := ping.NewHandler(pingService)
 
 	pluginRepository := plugin.NewRepository()
-	pluginService := plugin.NewService(pluginRepository)
+	pluginService := plugin.NewService(pluginRepository, logger)
 	pluginHandler := plugin.NewHandler(pluginService)
 
 	r.Use(middleware.Dispatcher(pluginService))
