@@ -37,16 +37,10 @@ func (s *PingService) CallFunc(ctx context.Context, funcName string, params map[
 	}
 }
 
-// Schéma pour les paramètres de execute_ping (ici, un objet vide)
 const pingParamsSchema = `{
     "type": "object",
-    "properties": {
-        "messag": { "type": "string" }
-	},
-    "required": ["messag"]
+    "properties": {}
 }`
-
-
 
 func (s *PingService) GetFunctionSchemas() []*shared.FunctionSchemaDefinition {
 	return []*shared.FunctionSchemaDefinition{

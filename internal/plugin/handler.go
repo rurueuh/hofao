@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
 )
 
 type Handler struct {
@@ -23,17 +24,28 @@ func NewHandler(s *Service) *Handler {
 // @Router /LoadPlugin [get]
 func (h *Handler) LoadPlugin(c *gin.Context) {
 	modulePath := c.PostForm("module")
-	result := h.service.LoadPlugin(modulePath)
-	c.JSON(200, gin.H{
-		"message": result,
-	})
+	if modulePath == "" {
+		_ = c.Error(apperrors.New(apperrors.TypeValidation, "le champ 'module' est requis"))
+		return
+	}
+
+	err := h.service.LoadPlugin(modulePath, nil)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.Status(http.StatusOK)
 }
 
 func (h *Handler) UnloadPlugin(c *gin.Context) {
 	modulePath := c.PostForm("module")
+	if modulePath == "" {
+		_ = c.Error(apperrors.New(apperrors.TypeValidation, "le champ 'module' est requis"))
+		return
+	}
 	err := h.service.UnloadPlugin(modulePath)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		_ = c.Error(err)
 		return
 	}
 	c.Status(http.StatusNoContent)

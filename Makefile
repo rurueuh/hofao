@@ -22,6 +22,7 @@ proto:
 build-modules:
 	$(MKDIR)
 	go build -o $(MODULES_DIR)/ping$(BINARY_EXT) ./modules/pingModule/main.go
+	go build -o $(MODULES_DIR)/ping2$(BINARY_EXT) ./modules/pingModule2/main.go
 
 build-api:
 	go build -o $(BINARY_NAME)$(BINARY_EXT) cmd/api/main.go

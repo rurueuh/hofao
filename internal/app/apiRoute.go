@@ -8,15 +8,16 @@ import (
 	"github.com/rurueuh/hofaoAPI/internal/plugin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+	"gorm.io/gorm"
 )
 
-func NewRoute(r *gin.Engine, logger hclog.Logger) {
+func NewRoute(r *gin.Engine, logger hclog.Logger, db *gorm.DB) (*plugin.Repository, *plugin.Service) {
 
 	pingRepository := ping.NewRepository()
 	pingService := ping.NewService(pingRepository)
 	pingHandler := ping.NewHandler(pingService)
 
-	pluginRepository := plugin.NewRepository()
+	pluginRepository := plugin.NewRepository(db, logger)
 	pluginService := plugin.NewService(pluginRepository, logger)
 	pluginHandler := plugin.NewHandler(pluginService)
 
@@ -34,4 +35,5 @@ func NewRoute(r *gin.Engine, logger hclog.Logger) {
 		}
 		v1.GET("/ping", pingHandler.Ping)
 	}
+	return pluginRepository, pluginService
 }

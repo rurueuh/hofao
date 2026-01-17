@@ -18,7 +18,8 @@ func New() *App {
 	logger := NewLogger()
 
 	r := NewRouter(logger)
-	NewRoute(r, logger)
+	pluginRepo, pluginService := NewRoute(r, logger, db)
+	BootPlugins(pluginRepo, pluginService)
 
 	return &App{Config: cfg, DB: db, Router: r}
 }

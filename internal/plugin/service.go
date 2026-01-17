@@ -1,11 +1,10 @@
 package plugin
 
 import (
-	"os/exec"
 	"sync"
 
 	"github.com/hashicorp/go-hclog"
-	"github.com/hashicorp/go-plugin"
+	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
 	"github.com/rurueuh/hofaoAPI/shared"
 )
 
@@ -24,72 +23,72 @@ func NewService(repo *Repository, logger hclog.Logger) *Service {
 	}
 }
 
-func (s *Service) LoadPlugin(name string) error {
+func (s *Service) LoadPlugin(name string, existingMetadata *PluginMetadata) error {
+	_, exist := s.plugins[name]
+	if exist {
+		return apperrors.Newf(apperrors.TypeConflict, "le plugin '%s' est déjà chargé", name)
+	}
+
 	path, err := s.repo.GetPluginPath(name)
 	if err != nil {
-		return err
+		return apperrors.Wrapf(err, apperrors.TypeNotFound, "impossible de charger le plugin '%s'", name)
 	}
 
 	s.logger.Info("start_plugin", "name", name)
 
-	client := plugin.NewClient(&plugin.ClientConfig{
-		HandshakeConfig:  shared.HandshakeConfig,
-		AllowedProtocols: []plugin.Protocol{plugin.ProtocolGRPC},
-		Plugins:          map[string]plugin.Plugin{"module": &shared.ModulePlugin{}},
-		Cmd:              exec.Command(path),
-		Logger:           s.logger,
-	})
-
-	rpcClient, err := client.Client()
+	client, module, err := s.repo.NewPluginClient(path)
 	if err != nil {
-		client.Kill()
-		return err
+		return err // Already wrapped in repository
 	}
 
-	raw, err := rpcClient.Dispense("module")
-	if err != nil {
-		client.Kill()
-		return err
-	}
-
-	module := raw.(shared.Module)
 	patterns := module.GetHandlerPattern()
 	schemas := module.GetFunctionSchemas()
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	metadata := PluginMetadata{
-		Name:       name,
-		BinaryPath: path,
+	var metadata PluginMetadata
+	if existingMetadata != nil {
+		metadata = *existingMetadata
+	} else {
+		metadata = PluginMetadata{
+			Name:       name,
+			BinaryPath: path,
+		}
 	}
 
 	instance := ActivePlugin{
 		Client:   client,
 		Metadata: metadata,
 		Module:   module,
+		Routes:   make(map[string]map[RequestType]RouteEntry),
+		Schemas:  make(map[string]FunctionSchema),
 	}
 
-	if instance.Routes == nil {
-		instance.Routes = map[string]map[RequestType]RouteEntry{}
-	}
 	for _, def := range patterns {
-		_, ok := instance.Routes[def.Path]
-		if !ok {
+		_, _, _, exist := s.GetRoute(def.Method, def.Path)
+		if exist {
+			client.Kill()
+			return apperrors.Newf(apperrors.TypeConflict, "Plugin pattern conflicts: %s : %s", def.Method, def.Path)
+		}
+		if _, ok := instance.Routes[def.Path]; !ok {
 			instance.Routes[def.Path] = make(map[RequestType]RouteEntry)
 		}
 		instance.Routes[def.Path][RequestType(def.Method)] = RouteEntry{def.TargetFunc}
 	}
 
-	if instance.Schemas == nil {
-		instance.Schemas = make(map[string]FunctionSchema)
-	}
 	for _, def := range schemas {
 		instance.Schemas[def.FuncName] = FunctionSchema{
 			ParamsSchema: def.ParamsSchemaJson,
 		}
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if existingMetadata == nil {
+		if err := s.repo.AddPlugin(&instance.Metadata); err != nil {
+			client.Kill()
+			return apperrors.Wrap(err, apperrors.TypeInternal, "failed to persist plugin metadata")
+		}
+	}
 	s.plugins[name] = instance
 
 	return nil
@@ -98,17 +97,17 @@ func (s *Service) LoadPlugin(name string) error {
 func (s *Service) UnloadPlugin(name string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	pluginLoaded, ok := s.plugins[name]
+	if !ok {
+		return apperrors.Newf(apperrors.TypeNotFound, "plugin '%s' not found or not loaded", name)
+	}
 
-	// if !ok {
-	// 	return fmt.Errorf("plugin %s not found", name)
-	// }
+	pluginLoaded.Client.Kill()
+	delete(s.plugins, name)
 
-	// for _, routeKey := range instance.Routes {
-	// 	delete(s.routes, routeKey)
-	// }
-
-	// instance.Client.Kill()
-	// delete(s.instances, name)
+	if err := s.repo.RemovePlugin(&pluginLoaded.Metadata); err != nil {
+		return apperrors.Wrap(err, apperrors.TypeInternal, "failed to remove plugin persistence")
+	}
 
 	return nil
 }
