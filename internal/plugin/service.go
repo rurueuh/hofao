@@ -26,19 +26,19 @@ func NewService(repo *Repository, logger hclog.Logger) *Service {
 func (s *Service) LoadPlugin(name string, existingMetadata *PluginMetadata) error {
 	_, exist := s.plugins[name]
 	if exist {
-		return apperrors.Newf(apperrors.TypeConflict, "le plugin '%s' est déjà chargé", name)
+		return apperrors.Newf(apperrors.TypeConflict, "Plugin '%s' is already loaded ", name)
 	}
 
 	path, err := s.repo.GetPluginPath(name)
 	if err != nil {
-		return apperrors.Wrapf(err, apperrors.TypeNotFound, "impossible de charger le plugin '%s'", name)
+		return apperrors.Wrapf(err, apperrors.TypeNotFound, "not able to load plugin : '%s'", name)
 	}
 
 	s.logger.Info("start_plugin", "name", name)
 
 	client, module, err := s.repo.NewPluginClient(path)
 	if err != nil {
-		return err // Already wrapped in repository
+		return err
 	}
 
 	patterns := module.GetHandlerPattern()
@@ -123,7 +123,6 @@ func (s *Service) GetRoute(method, path string) (*RouteEntry, *FunctionSchema, *
 			if schemaOk {
 				return &entry, &schema, &instance.Module, true
 			}
-			// Trouvé une route mais pas de schéma, on continue quand même mais sans schéma
 			return &entry, nil, &instance.Module, true
 		}
 	}

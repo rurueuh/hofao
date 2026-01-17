@@ -5,11 +5,13 @@ import "fmt"
 type Type string
 
 const (
-	TypeValidation   Type = "Validation"
-	TypeNotFound     Type = "NotFound"
-	TypeConflict     Type = "Conflict"
-	TypeInternal     Type = "Internal"
-	TypeUnauthorized Type = "Unauthorized"
+	TypeValidation        Type = "Validation"
+	TypeNotFound          Type = "NotFound"
+	TypeConflict          Type = "Conflict"
+	TypeInternal          Type = "Internal"
+	TypeUnauthorized      Type = "Unauthorized"
+	TypePermissionDenied  Type = "PermissionDenied"
+	TypePluginExecution   Type = "PluginExecutionError"
 )
 
 type AppError struct {

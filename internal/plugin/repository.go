@@ -69,7 +69,7 @@ func (r *Repository) GetPluginPath(name string) (string, error) {
 
 	if runtime.GOOS != "windows" {
 		if info.Mode()&0111 == 0 {
-			return "", apperrors.Newf(apperrors.TypeInternal, "permission denied: plugin '%s' is not executable", name)
+			return "", apperrors.Newf(apperrors.TypePermissionDenied, "permission denied: plugin '%s' is not executable", name)
 		}
 	}
 
@@ -94,13 +94,13 @@ func (r *Repository) NewPluginClient(path string) (*plugin.Client, shared.Module
 	rpcClient, err := client.Client()
 	if err != nil {
 		client.Kill()
-		return nil, nil, apperrors.Wrap(err, apperrors.TypeInternal, "failed to connect to plugin rpc client")
+		return nil, nil, apperrors.Wrap(err, apperrors.TypePluginExecution, "failed to connect to plugin rpc client")
 	}
 
 	raw, err := rpcClient.Dispense("module")
 	if err != nil {
 		client.Kill()
-		return nil, nil, apperrors.Wrap(err, apperrors.TypeInternal, "failed to dispense module from plugin")
+		return nil, nil, apperrors.Wrap(err, apperrors.TypePluginExecution, "failed to dispense module from plugin")
 	}
 
 	return client, raw.(shared.Module), nil

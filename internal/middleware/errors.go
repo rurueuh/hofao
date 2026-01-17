@@ -31,6 +31,10 @@ func ErrorHandler(logger hclog.Logger) gin.HandlerFunc {
 				c.JSON(http.StatusConflict, appErr)
 			case apperrors.TypeUnauthorized:
 				c.JSON(http.StatusUnauthorized, appErr)
+			case apperrors.TypePermissionDenied:
+				c.JSON(http.StatusForbidden, appErr)
+			case apperrors.TypePluginExecution:
+				c.JSON(http.StatusInternalServerError, appErr)
 			default:
 				c.JSON(http.StatusInternalServerError, appErr)
 			}
@@ -38,6 +42,6 @@ func ErrorHandler(logger hclog.Logger) gin.HandlerFunc {
 		}
 
 		logger.Error("Unhandled Internal Error", "error", err.Err)
-		c.JSON(http.StatusInternalServerError, gin.H{"type": "Internal", "message": "Une erreur interne inattendue est survenue"})
+		c.JSON(http.StatusInternalServerError, gin.H{"type": "Internal", "message": "Unhandled Internal Error"})
 	}
 }
