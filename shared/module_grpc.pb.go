@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Module_GetHandlerPattern_FullMethodName = "/shared.Module/GetHandlerPattern"
-	Module_CallFunc_FullMethodName          = "/shared.Module/CallFunc"
+	Module_GetHandlerPattern_FullMethodName  = "/shared.Module/GetHandlerPattern"
+	Module_CallFunc_FullMethodName           = "/shared.Module/CallFunc"
+	Module_GetFunctionSchemas_FullMethodName = "/shared.Module/GetFunctionSchemas"
 )
 
 // ModuleClient is the client API for Module service.
@@ -29,6 +30,7 @@ const (
 type ModuleClient interface {
 	GetHandlerPattern(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*HandlerDefinitions, error)
 	CallFunc(ctx context.Context, in *CallRequest, opts ...grpc.CallOption) (*CallResponse, error)
+	GetFunctionSchemas(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*FunctionSchemaDefinitions, error)
 }
 
 type moduleClient struct {
@@ -59,12 +61,23 @@ func (c *moduleClient) CallFunc(ctx context.Context, in *CallRequest, opts ...gr
 	return out, nil
 }
 
+func (c *moduleClient) GetFunctionSchemas(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*FunctionSchemaDefinitions, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FunctionSchemaDefinitions)
+	err := c.cc.Invoke(ctx, Module_GetFunctionSchemas_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ModuleServer is the server API for Module service.
 // All implementations must embed UnimplementedModuleServer
 // for forward compatibility.
 type ModuleServer interface {
 	GetHandlerPattern(context.Context, *Empty) (*HandlerDefinitions, error)
 	CallFunc(context.Context, *CallRequest) (*CallResponse, error)
+	GetFunctionSchemas(context.Context, *Empty) (*FunctionSchemaDefinitions, error)
 	mustEmbedUnimplementedModuleServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedModuleServer) GetHandlerPattern(context.Context, *Empty) (*Ha
 }
 func (UnimplementedModuleServer) CallFunc(context.Context, *CallRequest) (*CallResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CallFunc not implemented")
+}
+func (UnimplementedModuleServer) GetFunctionSchemas(context.Context, *Empty) (*FunctionSchemaDefinitions, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetFunctionSchemas not implemented")
 }
 func (UnimplementedModuleServer) mustEmbedUnimplementedModuleServer() {}
 func (UnimplementedModuleServer) testEmbeddedByValue()                {}
@@ -138,6 +154,24 @@ func _Module_CallFunc_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Module_GetFunctionSchemas_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ModuleServer).GetFunctionSchemas(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Module_GetFunctionSchemas_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ModuleServer).GetFunctionSchemas(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Module_ServiceDesc is the grpc.ServiceDesc for Module service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var Module_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CallFunc",
 			Handler:    _Module_CallFunc_Handler,
+		},
+		{
+			MethodName: "GetFunctionSchemas",
+			Handler:    _Module_GetFunctionSchemas_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -54,6 +54,7 @@ func (s *Service) LoadPlugin(name string) error {
 
 	module := raw.(shared.Module)
 	patterns := module.GetHandlerPattern()
+	schemas := module.GetFunctionSchemas()
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -80,6 +81,15 @@ func (s *Service) LoadPlugin(name string) error {
 		instance.Routes[def.Path][RequestType(def.Method)] = RouteEntry{def.TargetFunc}
 	}
 
+	if instance.Schemas == nil {
+		instance.Schemas = make(map[string]FunctionSchema)
+	}
+	for _, def := range schemas {
+		instance.Schemas[def.FuncName] = FunctionSchema{
+			ParamsSchema: def.ParamsSchemaJson,
+		}
+	}
+
 	s.plugins[name] = instance
 
 	return nil
@@ -103,17 +113,22 @@ func (s *Service) UnloadPlugin(name string) error {
 	return nil
 }
 
-func (s *Service) GetRoute(method, path string) (*RouteEntry, *shared.Module, bool) {
+func (s *Service) GetRoute(method, path string) (*RouteEntry, *FunctionSchema, *shared.Module, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	for _, route := range s.plugins {
-		entry, ok := route.Routes[path][RequestType(method)]
+	for _, instance := range s.plugins {
+		entry, ok := instance.Routes[path][RequestType(method)]
 		if ok {
-			return &entry, &route.Module, true
+			schema, schemaOk := instance.Schemas[entry.TargetFunc]
+			if schemaOk {
+				return &entry, &schema, &instance.Module, true
+			}
+			// Trouvé une route mais pas de schéma, on continue quand même mais sans schéma
+			return &entry, nil, &instance.Module, true
 		}
 	}
-	return nil, nil, false
+	return nil, nil, nil, false
 }
 
 func (s *Service) GetPlugins() map[string]PluginDTO {

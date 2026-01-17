@@ -265,6 +265,102 @@ func (x *CallResponse) GetError() string {
 	return ""
 }
 
+type FunctionSchemaDefinition struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	FuncName         string                 `protobuf:"bytes,1,opt,name=func_name,json=funcName,proto3" json:"func_name,omitempty"`
+	ParamsSchemaJson string                 `protobuf:"bytes,2,opt,name=params_schema_json,json=paramsSchemaJson,proto3" json:"params_schema_json,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *FunctionSchemaDefinition) Reset() {
+	*x = FunctionSchemaDefinition{}
+	mi := &file_shared_module_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FunctionSchemaDefinition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FunctionSchemaDefinition) ProtoMessage() {}
+
+func (x *FunctionSchemaDefinition) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_module_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FunctionSchemaDefinition.ProtoReflect.Descriptor instead.
+func (*FunctionSchemaDefinition) Descriptor() ([]byte, []int) {
+	return file_shared_module_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *FunctionSchemaDefinition) GetFuncName() string {
+	if x != nil {
+		return x.FuncName
+	}
+	return ""
+}
+
+func (x *FunctionSchemaDefinition) GetParamsSchemaJson() string {
+	if x != nil {
+		return x.ParamsSchemaJson
+	}
+	return ""
+}
+
+type FunctionSchemaDefinitions struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Schemas       []*FunctionSchemaDefinition `protobuf:"bytes,1,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FunctionSchemaDefinitions) Reset() {
+	*x = FunctionSchemaDefinitions{}
+	mi := &file_shared_module_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FunctionSchemaDefinitions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FunctionSchemaDefinitions) ProtoMessage() {}
+
+func (x *FunctionSchemaDefinitions) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_module_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FunctionSchemaDefinitions.ProtoReflect.Descriptor instead.
+func (*FunctionSchemaDefinitions) Descriptor() ([]byte, []int) {
+	return file_shared_module_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *FunctionSchemaDefinitions) GetSchemas() []*FunctionSchemaDefinition {
+	if x != nil {
+		return x.Schemas
+	}
+	return nil
+}
+
 var File_shared_module_proto protoreflect.FileDescriptor
 
 const file_shared_module_proto_rawDesc = "" +
@@ -285,10 +381,16 @@ const file_shared_module_proto_rawDesc = "" +
 	"\fCallResponse\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\tR\n" +
 	"resultJson\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error2\x7f\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"e\n" +
+	"\x18FunctionSchemaDefinition\x12\x1b\n" +
+	"\tfunc_name\x18\x01 \x01(\tR\bfuncName\x12,\n" +
+	"\x12params_schema_json\x18\x02 \x01(\tR\x10paramsSchemaJson\"W\n" +
+	"\x19FunctionSchemaDefinitions\x12:\n" +
+	"\aschemas\x18\x01 \x03(\v2 .shared.FunctionSchemaDefinitionR\aschemas2\xc7\x01\n" +
 	"\x06Module\x12>\n" +
 	"\x11GetHandlerPattern\x12\r.shared.Empty\x1a\x1a.shared.HandlerDefinitions\x125\n" +
-	"\bCallFunc\x12\x13.shared.CallRequest\x1a\x14.shared.CallResponseB\n" +
+	"\bCallFunc\x12\x13.shared.CallRequest\x1a\x14.shared.CallResponse\x12F\n" +
+	"\x12GetFunctionSchemas\x12\r.shared.Empty\x1a!.shared.FunctionSchemaDefinitionsB\n" +
 	"Z\b./sharedb\x06proto3"
 
 var (
@@ -303,25 +405,30 @@ func file_shared_module_proto_rawDescGZIP() []byte {
 	return file_shared_module_proto_rawDescData
 }
 
-var file_shared_module_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_shared_module_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_shared_module_proto_goTypes = []any{
-	(*Empty)(nil),                  // 0: shared.Empty
-	(*HandlerDefinitionProto)(nil), // 1: shared.HandlerDefinitionProto
-	(*HandlerDefinitions)(nil),     // 2: shared.HandlerDefinitions
-	(*CallRequest)(nil),            // 3: shared.CallRequest
-	(*CallResponse)(nil),           // 4: shared.CallResponse
+	(*Empty)(nil),                     // 0: shared.Empty
+	(*HandlerDefinitionProto)(nil),    // 1: shared.HandlerDefinitionProto
+	(*HandlerDefinitions)(nil),        // 2: shared.HandlerDefinitions
+	(*CallRequest)(nil),               // 3: shared.CallRequest
+	(*CallResponse)(nil),              // 4: shared.CallResponse
+	(*FunctionSchemaDefinition)(nil),  // 5: shared.FunctionSchemaDefinition
+	(*FunctionSchemaDefinitions)(nil), // 6: shared.FunctionSchemaDefinitions
 }
 var file_shared_module_proto_depIdxs = []int32{
 	1, // 0: shared.HandlerDefinitions.handlers:type_name -> shared.HandlerDefinitionProto
-	0, // 1: shared.Module.GetHandlerPattern:input_type -> shared.Empty
-	3, // 2: shared.Module.CallFunc:input_type -> shared.CallRequest
-	2, // 3: shared.Module.GetHandlerPattern:output_type -> shared.HandlerDefinitions
-	4, // 4: shared.Module.CallFunc:output_type -> shared.CallResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 1: shared.FunctionSchemaDefinitions.schemas:type_name -> shared.FunctionSchemaDefinition
+	0, // 2: shared.Module.GetHandlerPattern:input_type -> shared.Empty
+	3, // 3: shared.Module.CallFunc:input_type -> shared.CallRequest
+	0, // 4: shared.Module.GetFunctionSchemas:input_type -> shared.Empty
+	2, // 5: shared.Module.GetHandlerPattern:output_type -> shared.HandlerDefinitions
+	4, // 6: shared.Module.CallFunc:output_type -> shared.CallResponse
+	6, // 7: shared.Module.GetFunctionSchemas:output_type -> shared.FunctionSchemaDefinitions
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_shared_module_proto_init() }
@@ -335,7 +442,7 @@ func file_shared_module_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_module_proto_rawDesc), len(file_shared_module_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

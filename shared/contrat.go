@@ -16,6 +16,7 @@ var HandshakeConfig = plugin.HandshakeConfig{
 
 type Module interface {
 	GetHandlerPattern() []*HandlerDefinitionProto
+	GetFunctionSchemas() []*FunctionSchemaDefinition
 	CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error)
 }
 
@@ -42,6 +43,10 @@ func (m *GRPCServer) GetHandlerPattern(ctx context.Context, req *Empty) (*Handle
 	return &HandlerDefinitions{Handlers: m.Impl.GetHandlerPattern()}, nil
 }
 
+func (m *GRPCServer) GetFunctionSchemas(ctx context.Context, req *Empty) (*FunctionSchemaDefinitions, error) {
+	return &FunctionSchemaDefinitions{Schemas: m.Impl.GetFunctionSchemas()}, nil
+}
+
 func (m *GRPCServer) CallFunc(ctx context.Context, req *CallRequest) (*CallResponse, error) {
 	var params map[string]any
 	json.Unmarshal([]byte(req.ParamsJson), &params)
@@ -65,6 +70,14 @@ func (m *GRPCClient) GetHandlerPattern() []*HandlerDefinitionProto {
 		return nil
 	}
 	return res.Handlers
+}
+
+func (m *GRPCClient) GetFunctionSchemas() []*FunctionSchemaDefinition {
+	res, err := m.client.GetFunctionSchemas(context.Background(), &Empty{})
+	if err != nil {
+		return nil
+	}
+	return res.Schemas
 }
 
 func (m *GRPCClient) CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error) {
