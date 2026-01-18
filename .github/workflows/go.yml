@@ -39,6 +39,7 @@ jobs:
         path: |
           hofao_api
           addons/
+
   test:
     needs: build
     runs-on: ubuntu-latest
@@ -55,6 +56,9 @@ jobs:
         with:
           name: hofao-binaries
           path: .
+
+      - name: Give Execution permission to Binaries
+        run: chmod +x addons/*
 
       - name: Run Tests
         run: make test
