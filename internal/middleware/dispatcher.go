@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -117,7 +116,6 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			}
 
 			applyDefaults(schema.ParamsSchema, inputToValidate)
-			fmt.Printf("tests: %v\n", inputToValidate)
 			inputJSON, err := json.Marshal(inputToValidate)
 			if err != nil {
 				c.JSON(500, gin.H{"error": "Failed to marshal input for validation"})
