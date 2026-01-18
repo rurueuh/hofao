@@ -3,11 +3,89 @@ package middleware
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/qri-io/jsonschema"
 	"github.com/rurueuh/hofaoAPI/internal/plugin"
 )
+
+func convertToType(v string, targetType string) any {
+	switch targetType {
+	case "boolean":
+		if b, err := strconv.ParseBool(v); err == nil {
+			return b
+		}
+		v = strings.ToLower(v)
+		return v == "on" || v == "1" || v == "yes"
+	case "integer":
+		if i, err := strconv.Atoi(v); err == nil {
+			return i
+		}
+	case "number":
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
+		}
+	}
+	return v
+}
+
+func applyDefaults(schemaStr string, data map[string]any) {
+	var schema struct {
+		Properties map[string]struct {
+			Properties map[string]struct {
+				Type    any `json:"type"`
+				Default any `json:"default"`
+				Items   struct {
+					Type string `json:"type"`
+				} `json:"items"`
+			} `json:"properties"`
+		} `json:"properties"`
+	}
+
+	if err := json.Unmarshal([]byte(schemaStr), &schema); err != nil {
+		return
+	}
+
+	for category, content := range schema.Properties {
+		if _, ok := data[category]; !ok {
+			data[category] = make(map[string]any)
+		}
+		targetMap := data[category].(map[string]any)
+
+		for key, prop := range content.Properties {
+			val, exists := targetMap[key]
+
+			expectedType := ""
+			switch t := prop.Type.(type) {
+			case string:
+				expectedType = t
+			case []any:
+				if len(t) > 0 {
+					expectedType = t[0].(string)
+				}
+			}
+
+			if (!exists || (val == "" && expectedType != "string")) && prop.Default != nil {
+				targetMap[key] = prop.Default
+				continue
+			}
+
+			if strVal, ok := val.(string); ok && strVal != "" {
+				targetMap[key] = convertToType(strVal, expectedType)
+			} else if sliceVal, ok := val.([]string); ok && expectedType == "array" {
+				convertedSlice := make([]any, len(sliceVal))
+				for i, item := range sliceVal {
+					convertedSlice[i] = convertToType(item, prop.Items.Type)
+				}
+				targetMap[key] = convertedSlice
+			}
+		}
+	}
+}
 
 func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -17,29 +95,44 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			return
 		}
 
-		params := make(map[string]any)
+		queryParams := make(map[string]any)
 		for k, v := range c.Request.URL.Query() {
 			if len(v) > 0 {
-				params[k] = v[0]
+				queryParams[k] = v[0]
+			}
+		}
+
+		formData := make(map[string]any)
+		c.Request.ParseMultipartForm(32 << 20)
+		for k, v := range c.Request.PostForm {
+			if len(v) > 0 {
+				formData[k] = v[0]
 			}
 		}
 
 		if schema != nil && schema.ParamsSchema != "" {
-			paramsJSON, err := json.Marshal(params)
+			inputToValidate := map[string]any{
+				"query": queryParams,
+				"form":  formData,
+			}
+
+			applyDefaults(schema.ParamsSchema, inputToValidate)
+			fmt.Printf("tests: %v\n", inputToValidate)
+			inputJSON, err := json.Marshal(inputToValidate)
 			if err != nil {
-				c.JSON(500, gin.H{"error": "Failed to marshal params for validation"})
+				c.JSON(500, gin.H{"error": "Failed to marshal input for validation"})
 				c.Abort()
 				return
 			}
 
 			rs := &jsonschema.Schema{}
 			if err := json.Unmarshal([]byte(schema.ParamsSchema), rs); err != nil {
-				c.JSON(500, gin.H{"error": "Invalid schema provided by plugin"})
+				c.JSON(500, gin.H{"error": "Invalid schema provided by plugin: " + err.Error()})
 				c.Abort()
 				return
 			}
 
-			validationErrs, err := rs.ValidateBytes(context.Background(), paramsJSON)
+			validationErrs, err := rs.ValidateBytes(context.Background(), inputJSON)
 			if err != nil {
 				c.JSON(500, gin.H{"error": "Error during schema validation: " + err.Error()})
 				c.Abort()
@@ -47,9 +140,15 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			}
 
 			if len(validationErrs) > 0 {
-				c.JSON(400, gin.H{
-					"error":             "Request parameters do not match schema",
-					"validation_errors": validationErrs,
+				details := make([]string, 0, len(validationErrs))
+				for _, vErr := range validationErrs {
+					vErr.Message = strings.ReplaceAll(vErr.Message, "\"", "'")
+					details = append(details, vErr.Message)
+				}
+
+				c.JSON(http.StatusBadRequest, gin.H{
+					"error":   "Bad parameters",
+					"details": details,
 				})
 				c.Abort()
 				return
@@ -57,14 +156,14 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 		}
 
 		mod := *module
-		res, err := mod.CallFunc(c.Request.Context(), entry.TargetFunc, params)
+		res, code, err := mod.CallFunc(c.Request.Context(), entry.TargetFunc, queryParams, formData)
 		if err != nil {
 			c.JSON(500, gin.H{"error": err.Error()})
 			c.Abort()
 			return
 		}
 
-		c.JSON(200, res)
+		c.JSON(code, res)
 		c.Abort()
 	}
 }
