@@ -30,7 +30,7 @@ build-api:
 run: all
 	./$(BINARY_NAME)$(BINARY_EXT)
 
-test: all
+test:
 	go test ./...
 
 clean:
