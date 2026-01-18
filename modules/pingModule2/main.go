@@ -28,12 +28,12 @@ func (s *PingService) GetHandlerPattern() []*shared.HandlerDefinitionProto {
 	}
 }
 
-func (s *PingService) CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error) {
+func (s *PingService) CallFunc(ctx context.Context, funcName string, queryParams, formData map[string]any) (map[string]any, int, error) {
 	switch funcName {
 	case "execute_ping":
-		return map[string]any{"message": s.Repo.GetData()}, nil
+		return map[string]any{"message": s.Repo.GetData()}, 200, nil
 	default:
-		return nil, errors.New("function not found")
+		return nil, 500, errors.New("function not found")
 	}
 }
 

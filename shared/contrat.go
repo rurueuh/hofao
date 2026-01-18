@@ -17,7 +17,7 @@ var HandshakeConfig = plugin.HandshakeConfig{
 type Module interface {
 	GetHandlerPattern() []*HandlerDefinitionProto
 	GetFunctionSchemas() []*FunctionSchemaDefinition
-	CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error)
+	CallFunc(ctx context.Context, funcName string, queryParams, formData map[string]any) (map[string]any, int, error)
 }
 
 type ModulePlugin struct {
@@ -48,16 +48,17 @@ func (m *GRPCServer) GetFunctionSchemas(ctx context.Context, req *Empty) (*Funct
 }
 
 func (m *GRPCServer) CallFunc(ctx context.Context, req *CallRequest) (*CallResponse, error) {
-	var params map[string]any
-	json.Unmarshal([]byte(req.ParamsJson), &params)
-
-	result, err := m.Impl.CallFunc(ctx, req.FuncName, params)
+	var queryParams map[string]any
+	var formData map[string]any
+	json.Unmarshal([]byte(req.ParamsJson), &queryParams)
+	json.Unmarshal([]byte(req.FormDataJson), &formData)
+	result, resultCode, err := m.Impl.CallFunc(ctx, req.FuncName, queryParams, formData)
 	if err != nil {
 		return &CallResponse{Error: err.Error()}, nil
 	}
 
 	resBytes, _ := json.Marshal(result)
-	return &CallResponse{ResultJson: string(resBytes)}, nil
+	return &CallResponse{ResultJson: string(resBytes), ResultError: int32(resultCode)}, nil
 }
 
 type GRPCClient struct {
@@ -80,17 +81,18 @@ func (m *GRPCClient) GetFunctionSchemas() []*FunctionSchemaDefinition {
 	return res.Schemas
 }
 
-func (m *GRPCClient) CallFunc(ctx context.Context, funcName string, params map[string]any) (map[string]any, error) {
-	paramsBytes, _ := json.Marshal(params)
+func (m *GRPCClient) CallFunc(ctx context.Context, funcName string, queryParams, formData map[string]any) (map[string]any, int, error) {
+	queryJSON, _ := json.Marshal(queryParams)
+	formDataJSON, _ := json.Marshal(formData)
 	res, err := m.client.CallFunc(ctx, &CallRequest{
-		FuncName:   funcName,
-		ParamsJson: string(paramsBytes),
+		FuncName:     funcName,
+		ParamsJson:   string(queryJSON),
+		FormDataJson: string(formDataJSON),
 	})
 	if err != nil {
-		return nil, err
+		return nil, 500, err
 	}
-
 	var result map[string]any
 	json.Unmarshal([]byte(res.ResultJson), &result)
-	return result, nil
+	return result, int(res.ResultError), nil
 }

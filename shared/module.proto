@@ -23,11 +23,13 @@ message HandlerDefinitions {
 message CallRequest {
     string func_name = 1;
     string params_json = 2;
+    string form_data_json = 3;
 }
 
 message CallResponse {
     string result_json = 1;
-    string error = 2;
+    int32  result_error = 2;
+    string error = 3;
 }
 
 message FunctionSchemaDefinition {

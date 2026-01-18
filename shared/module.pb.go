@@ -165,6 +165,7 @@ type CallRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FuncName      string                 `protobuf:"bytes,1,opt,name=func_name,json=funcName,proto3" json:"func_name,omitempty"`
 	ParamsJson    string                 `protobuf:"bytes,2,opt,name=params_json,json=paramsJson,proto3" json:"params_json,omitempty"`
+	FormDataJson  string                 `protobuf:"bytes,3,opt,name=form_data_json,json=formDataJson,proto3" json:"form_data_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -213,10 +214,18 @@ func (x *CallRequest) GetParamsJson() string {
 	return ""
 }
 
+func (x *CallRequest) GetFormDataJson() string {
+	if x != nil {
+		return x.FormDataJson
+	}
+	return ""
+}
+
 type CallResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ResultJson    string                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	ResultError   int32                  `protobuf:"varint,2,opt,name=result_error,json=resultError,proto3" json:"result_error,omitempty"`
+	Error         string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -256,6 +265,13 @@ func (x *CallResponse) GetResultJson() string {
 		return x.ResultJson
 	}
 	return ""
+}
+
+func (x *CallResponse) GetResultError() int32 {
+	if x != nil {
+		return x.ResultError
+	}
+	return 0
 }
 
 func (x *CallResponse) GetError() string {
@@ -373,15 +389,17 @@ const file_shared_module_proto_rawDesc = "" +
 	"\vtarget_func\x18\x03 \x01(\tR\n" +
 	"targetFunc\"P\n" +
 	"\x12HandlerDefinitions\x12:\n" +
-	"\bhandlers\x18\x01 \x03(\v2\x1e.shared.HandlerDefinitionProtoR\bhandlers\"K\n" +
+	"\bhandlers\x18\x01 \x03(\v2\x1e.shared.HandlerDefinitionProtoR\bhandlers\"q\n" +
 	"\vCallRequest\x12\x1b\n" +
 	"\tfunc_name\x18\x01 \x01(\tR\bfuncName\x12\x1f\n" +
 	"\vparams_json\x18\x02 \x01(\tR\n" +
-	"paramsJson\"E\n" +
+	"paramsJson\x12$\n" +
+	"\x0eform_data_json\x18\x03 \x01(\tR\fformDataJson\"h\n" +
 	"\fCallResponse\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\tR\n" +
-	"resultJson\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"e\n" +
+	"resultJson\x12!\n" +
+	"\fresult_error\x18\x02 \x01(\x05R\vresultError\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"e\n" +
 	"\x18FunctionSchemaDefinition\x12\x1b\n" +
 	"\tfunc_name\x18\x01 \x01(\tR\bfuncName\x12,\n" +
 	"\x12params_schema_json\x18\x02 \x01(\tR\x10paramsSchemaJson\"W\n" +
