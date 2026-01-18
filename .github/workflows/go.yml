@@ -54,6 +54,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: hofao-binaries
+          path: .
 
       - name: Run Tests
         run: make test
