@@ -15,21 +15,29 @@ func NewHandler(s *Service) *Handler {
 	return &Handler{service: s}
 }
 
-// Ping godoc
-// @Summary Tester la disponibilité
-// @Description Récupère le statut du serveur
-// @Tags System
+type moduleForm struct {
+	Module string `form:"module" binding:"required"`
+}
+
+// LoadPlugin godoc
+// @Summary Load a plugin
+// @Description Load a plugin in the internal plugin system
+// @Tags Plugin
+// @Accept x-www-form-urlencoded
 // @Produce json
-// @Success 200 {object} PingResponse
-// @Router /LoadPlugin [get]
+// @Param module formData string true "name of the module"
+// @Success 200
+// @Failure 400 {object} apperrors.Message
+// @Failure 409 {object} apperrors.Message
+// @Router /plugin [post]
 func (h *Handler) LoadPlugin(c *gin.Context) {
-	modulePath := c.PostForm("module")
-	if modulePath == "" {
-		_ = c.Error(apperrors.New(apperrors.TypeValidation, "le champ 'module' est requis"))
+	var form moduleForm
+	if err := c.ShouldBind(&form); err != nil {
+		c.Error(apperrors.New(apperrors.TypeValidation, err.Error()))
 		return
 	}
 
-	err := h.service.LoadPlugin(modulePath, nil)
+	err := h.service.LoadPlugin(form.Module, nil)
 	if err != nil {
 		_ = c.Error(err)
 		return
@@ -37,13 +45,25 @@ func (h *Handler) LoadPlugin(c *gin.Context) {
 	c.Status(http.StatusOK)
 }
 
+// UnloadPlugin godoc
+// @Summary Unload a plugin
+// @Description Unload the plugin in the internal system
+// @Tags Plugin
+// @Accept x-www-form-urlencoded
+// @Produce json
+// @Param module formData string true "name of the module"
+// @Success 204
+// @Failure 400 {object} apperrors.Message
+// @Failure 404 {object} apperrors.Message
+// @Router /plugin [delete]
 func (h *Handler) UnloadPlugin(c *gin.Context) {
-	modulePath := c.PostForm("module")
-	if modulePath == "" {
-		_ = c.Error(apperrors.New(apperrors.TypeValidation, "le champ 'module' est requis"))
+	var form moduleForm
+	if err := c.ShouldBind(&form); err != nil {
+		c.Error(apperrors.New(apperrors.TypeValidation, err.Error()))
 		return
 	}
-	err := h.service.UnloadPlugin(modulePath)
+
+	err := h.service.UnloadPlugin(form.Module)
 	if err != nil {
 		_ = c.Error(err)
 		return
