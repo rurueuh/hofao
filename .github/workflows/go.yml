@@ -21,8 +21,11 @@ jobs:
       with:
         go-version: '1.25.4'
 
-    - name: Build
-      run: go build -v ./...
+    - name: Install Protoc
+      run: sudo apt-get install -y protobuf-compiler
+
+    - name: Build Modules and API
+      run: make all
 
     - name: Test
-      run: go test -v ./...
+      run: make test
