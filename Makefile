@@ -30,6 +30,9 @@ build-api:
 run: all
 	./$(BINARY_NAME)$(BINARY_EXT)
 
+test: all
+	go test ./...
+
 clean:
 	$(RM) $(BINARY_NAME)$(BINARY_EXT)
 	$(RM) $(MODULES_DIR)\*$(BINARY_EXT) 2>nul || true

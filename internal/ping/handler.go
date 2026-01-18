@@ -17,8 +17,8 @@ type PingResponse struct {
 }
 
 // Ping godoc
-// @Summary Tester la disponibilité
-// @Description Récupère le statut du serveur
+// @Summary Test Heartbeat
+// @Description Get the status from the api
 // @Tags System
 // @Produce json
 // @Success 200 {object} PingResponse

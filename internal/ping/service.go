@@ -1,10 +1,10 @@
 package ping
 
 type Service struct {
-	repo *Repository
+	repo Pinger
 }
 
-func NewService(r *Repository) *Service {
+func NewService(r Pinger) *Service {
 	return &Service{repo: r}
 }
 
