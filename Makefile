@@ -19,6 +19,9 @@ all: proto build-modules build-api
 proto:
 	protoc --go_out=. --go-grpc_out=. $(PROTO_SRC)
 
+dev:
+	go run ./cmd/cli/main.go
+
 build-modules:
 	$(MKDIR)
 	go build -o $(MODULES_DIR)/ping$(BINARY_EXT) ./modules/pingModule/main.go
