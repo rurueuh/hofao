@@ -23,6 +23,7 @@ func BootPlugins(repo *plugin.Repository, service *plugin.Service) error {
 			defer wg.Done()
 			if err := service.LoadPlugin(m.Name, &meta); err != nil {
 				errChan <- fmt.Errorf("failed to load %s: %w", m.Name, err)
+				service.UnloadMetaDataPlugin(m.Name)
 			}
 		}(meta)
 	}

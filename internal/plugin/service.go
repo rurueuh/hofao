@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/hashicorp/go-hclog"
@@ -107,6 +108,26 @@ func (s *Service) UnloadPlugin(name string) error {
 
 	if err := s.repo.RemovePlugin(&pluginLoaded.Metadata); err != nil {
 		return apperrors.Wrap(err, apperrors.TypeInternal, "failed to remove plugin persistence")
+	}
+
+	return nil
+}
+
+func (s *Service) UnloadMetaDataPlugin(name string) error {
+	metaData, err := s.repo.GetAllMetadata()
+	if err != nil {
+		return apperrors.Wrap(err, apperrors.TypeInternal, "failed to metadata plugin")
+	}
+	idx := slices.IndexFunc(metaData, func(i PluginMetadata) bool {
+		return i.Name == name
+	})
+	if idx == -1 {
+		return apperrors.Wrap(err, apperrors.TypeInternal, "failed to find metadata plugin")
+	}
+	pluginMeta := metaData[idx]
+
+	if err := s.repo.RemovePlugin(&pluginMeta); err != nil {
+		return apperrors.Wrap(err, apperrors.TypeInternal, "failed to remove plugin")
 	}
 
 	return nil
