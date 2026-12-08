@@ -7,7 +7,7 @@ import (
 
 // @title           Hofao
 // @version         1.0
-// @description     API du projet Hofao
+// @description     Hofao project API
 
 // @securityDefinitions.apikey AuthToken
 // @in                         header

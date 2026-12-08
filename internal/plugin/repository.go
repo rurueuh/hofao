@@ -58,9 +58,9 @@ func (r *Repository) GetPluginPath(name string) (string, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", apperrors.Newf(apperrors.TypeNotFound, "le binaire du plugin '%s' est introuvable", name)
+			return "", apperrors.Newf(apperrors.TypeNotFound, "plugin binary '%s' not found", name)
 		}
-		return "", apperrors.Wrapf(err, apperrors.TypeInternal, "erreur inattendue lors de la vérification du plugin '%s'", name)
+		return "", apperrors.Wrapf(err, apperrors.TypeInternal, "unexpected error while checking plugin '%s'", name)
 	}
 
 	if info.IsDir() {
