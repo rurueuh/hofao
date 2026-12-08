@@ -12,16 +12,19 @@ type App struct {
 	Router *gin.Engine
 }
 
-func New() *App {
-	cfg := config.LoadConfig()
+func New() (*App, error) {
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
 	db := NewDatabase(cfg)
 	logger := NewLogger()
 
 	r := NewRouter(logger)
-	pluginRepo, pluginService := NewRoute(r, logger, db)
+	pluginRepo, pluginService := NewRoute(r, logger, db, cfg.AuthToken)
 	BootPlugins(pluginRepo, pluginService)
 
-	return &App{Config: cfg, DB: db, Router: r}
+	return &App{Config: cfg, DB: db, Router: r}, nil
 }
 
 func (a *App) Run() error {

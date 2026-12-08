@@ -1,6 +1,8 @@
 package main
 
 import (
+	"log"
+
 	_ "github.com/rurueuh/hofaoAPI/docs"
 	"github.com/rurueuh/hofaoAPI/internal/app"
 )
@@ -18,8 +20,11 @@ import (
 func main() {
 	// gin.SetMode(gin.ReleaseMode)
 
-	application := app.New()
+	application, err := app.New()
+	if err != nil {
+		log.Fatal(err)
+	}
 	if err := application.Run(); err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 }

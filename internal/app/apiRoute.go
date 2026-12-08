@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewRoute(r *gin.Engine, logger hclog.Logger, db *gorm.DB) (*plugin.Repository, *plugin.Service) {
+func NewRoute(r *gin.Engine, logger hclog.Logger, db *gorm.DB, authToken [32]byte) (*plugin.Repository, *plugin.Service) {
 
 	pingRepository := ping.NewRepository()
 	pingService := ping.NewService(pingRepository)
@@ -27,7 +27,7 @@ func NewRoute(r *gin.Engine, logger hclog.Logger, db *gorm.DB) (*plugin.Reposito
 
 	v1 := r.Group("/api/v1")
 	{
-		pluginGroup := v1.Group("/plugin")
+		pluginGroup := v1.Group("/plugin", middleware.AuthMiddleware(authToken))
 		{
 			pluginGroup.POST("/", pluginHandler.LoadPlugin)
 			pluginGroup.DELETE("/", pluginHandler.UnloadPlugin)

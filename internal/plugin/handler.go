@@ -27,8 +27,10 @@ type moduleForm struct {
 // @Produce json
 // @Param module formData string true "name of the module"
 // @Success 200
-// @Failure 400 {object} apperrors.Message
-// @Failure 409 {object} apperrors.Message
+// @Failure 400 {object} apperrors.AppError
+// @Failure 401 {object} apperrors.AppError
+// @Failure 409 {object} apperrors.AppError
+// @Security AuthToken
 // @Router /plugin [post]
 func (h *Handler) LoadPlugin(c *gin.Context) {
 	var form moduleForm
@@ -53,8 +55,10 @@ func (h *Handler) LoadPlugin(c *gin.Context) {
 // @Produce json
 // @Param module formData string true "name of the module"
 // @Success 204
-// @Failure 400 {object} apperrors.Message
-// @Failure 404 {object} apperrors.Message
+// @Failure 400 {object} apperrors.AppError
+// @Failure 401 {object} apperrors.AppError
+// @Failure 404 {object} apperrors.AppError
+// @Security AuthToken
 // @Router /plugin [delete]
 func (h *Handler) UnloadPlugin(c *gin.Context) {
 	var form moduleForm
@@ -71,6 +75,15 @@ func (h *Handler) UnloadPlugin(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// GetPlugin godoc
+// @Summary List loaded plugins
+// @Description List the loaded plugins with their routes and schemas
+// @Tags Plugin
+// @Produce json
+// @Success 200 {object} map[string][]PluginDTO
+// @Failure 401 {object} apperrors.AppError
+// @Security AuthToken
+// @Router /plugin [get]
 func (h *Handler) GetPlugin(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"plugin": h.service.GetPlugins()})
 }
