@@ -1,166 +1,144 @@
-# Hofao API - Technical Documentation
+# Hofao API
 
-## 1. Overview
-Hofao is an extensible API built with Go and the Gin framework. It features a dynamic plugin system based on gRPC (via `hashicorp/go-plugin`), allowing you to add new features without restarting the core application.
-
-## 2. System Architecture
-
-The architecture follows a "Host-Plugin" model where the host manages the lifecycle of external modules.
+Go API (Gin + GORM/MySQL) where features are added as plugins. Each plugin is a separate binary started with [hashicorp/go-plugin](https://github.com/hashicorp/go-plugin) and talks to the API over gRPC, so you can load / unload them while the API is running.
 
 ```mermaid
-graph TD
-    subgraph "Hofao Host (API)"
-        Main[Main /cmd/api] --> App[App Engine]
-        App --> Router[Gin Router]
-        Router --> Middleware[Middleware Stack]
-        Middleware --> Dispatcher[Plugin Dispatcher]
-        App --> DB[(MySQL / GORM)]
-    end
-
-    subgraph "External Plugins (Addons)"
-        Dispatcher -- "gRPC (Unix/TCP)" --> Plugin1[Ping Module]
-        Dispatcher -- "gRPC (Unix/TCP)" --> Plugin2[Other Module]
-    end
-
-    subgraph "Shared Library"
-        Contract[Module Interface / Proto]
-    end
-
-    Plugin1 -.-> Contract
-    Plugin2 -.-> Contract
-    Dispatcher -.-> Contract
+graph LR
+    Client -- HTTP --> API[Hofao API]
+    API -- gRPC --> ping[ping plugin]
+    API -- gRPC --> user[user plugin]
 ```
 
-Example of implementation
+When a request comes in, the `Dispatcher` middleware checks if a loaded plugin registered that method + path. If yes it validates the params with the plugin schema and calls the plugin, if not the request goes to the normal Gin routes.
 
-```mermaid
-graph TB
-    %% Nodes
-    Client((Client Requests))
+## Requirements
 
-    subgraph Host_Process [Hofao Host - Main Process]
-        direction TB
-        A[API Gateway / Gin]
-        B[Plugin Manager Service]
-        C[Dispatcher Middleware]
-        
-        A --> C
-        C --> B
-    end
+- Go 1.24+
+- protoc + `protoc-gen-go` and `protoc-gen-go-grpc` (only if you change `shared/module.proto`)
+- MySQL
 
-    %% Central Communication Point
-    Bridge{{"gRPC Communication Bridge"}}
+## Setup
 
-    subgraph Addon_1 [Plugin Ping - Process B]
-        direction TB
-        P1[gRPC Server 1]
-        L1[Logic: Ping/Status]
-    end
-
-    subgraph Addon_2 [Plugin Auth - Process C]
-        direction TB
-        P2[gRPC Server 2]
-        L2[Logic: User Auth]
-    end
-
-    subgraph Addon_N [Plugin Analytics - Process D]
-        direction TB
-        P3[gRPC Server 3]
-        L3[Logic: Statistics]
-    end
-
-    %% Connections
-    Client -- "HTTP Request" --> A
-
-    B <== "Multiplexed Connections" ==> Bridge
-    
-    Bridge <== "/pingModule" ==> P1
-    Bridge <== "/auth" ==> P2
-    Bridge <== "/stats" ==> P3
-
-    %% Styling - Strictly separated for compatibility
-    classDef host fill:#1e272e,stroke:#0984e3,stroke-width:2px,color:#fff
-    classDef plugin fill:#1e272e,stroke:#00b894,stroke-width:2px,color:#fff
-    classDef bridge fill:#2f3542,stroke:#f1c40f,stroke-width:2px,color:#f1c40f
-    
-    class A,B,C host
-    class P1,L1,P2,L2,P3,L3 plugin
-    class Bridge bridge
+```sh
+cp .env.sample .env
 ```
 
-## 3. Request Flow
+- `PORT` port of the API (default 8080)
+- `DB_DSN` MySQL connection string
+- `AUTH_TOKEN` token needed to call `/api/v1/plugin/` (the API won't start without it)
 
-The `Dispatcher` middleware intercepts incoming requests to determine if they should be handled by a loaded plugin.
+Then:
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Gin as Gin Router
-    participant Dispatcher as Middleware Dispatcher
-    participant PluginSvc as Plugin Service
-    participant Plugin as External Process (gRPC)
-
-    Client->>Gin: GET /api/v1/some-plugin-route
-    Gin->>Dispatcher: Handle Request
-    Dispatcher->>PluginSvc: GetRoute(Method, Path)
-    PluginSvc-->>Dispatcher: Found (TargetFunc, ModuleInstance)
-    
-    Dispatcher->>Plugin: CallFunc(TargetFunc, params)
-    Plugin-->>Dispatcher: Return JSON Result
-    
-    Dispatcher->>Client: 200 OK (JSON Response)
+```sh
+make run
 ```
 
-## 4. Key Components
+This generates the proto, builds the plugins into `addons/`, builds the API and starts it.
 
-### A. Core Engine (Host)
-* **Initialization**: The application is configured via `app.New()`, which sets up the GORM database, hclog logger, and Gin router.
-* **Plugin Manager**: The `plugin.Service` handles loading, storing, and resolving routes for active plugins.
-* **Dispatcher Middleware**: It extracts query parameters and calls the plugin's `CallFunc` if a matching route is found.
+Other make rules:
 
-### B. Shared Contract
-Communication is governed by a Protobuf file defining the `Module` interface:
-* `GetHandlerPattern`: Returns the list of routes (method, path, target function) exposed by the plugin.
-* `CallFunc`: Executes a specific function within the plugin using JSON-formatted parameters.
+- `make proto` regenerate code from `shared/module.proto`
+- `make build-modules` build the plugins in `addons/`
+- `make build-api` build the API only
+- `make test` run the tests
+- `make dev` start the dev CLI (see below)
+- `make clean`
 
-### C. Security and Configuration
-* **Authentication**: A middleware validates "Bearer" tokens using a constant-time comparison of a SHA-256 hash.
-* **Configuration**: Parameters (Port, DSN, Secret) are loaded from a `.env` file or environment variables.
+## Try it
 
-## 5. Plugin Structure
+```sh
+TOKEN="my-super-secret-token"   # same as AUTH_TOKEN in .env
 
-A plugin must implement the `Module` interface and use the following handshake configuration:
-* **Magic Cookie Key**: `CORE_PLUGIN_HANDSHAKE`.
-* **Magic Cookie Value**: `Hufao`.
+# load the ping plugin (name = binary name in addons/)
+curl -X POST -H "Authorization: Bearer $TOKEN" -d module=ping http://localhost:8080/api/v1/plugin/
 
-Example of route definition in a plugin:
+# call it
+curl http://localhost:8080/plugins/ping
+
+# list loaded plugins
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/plugin/
+
+# unload it
+curl -X DELETE -H "Authorization: Bearer $TOKEN" -d module=ping http://localhost:8080/api/v1/plugin/
+```
+
+The plugin routes are not behind the token and not prefixed with `/api/v1`, they are used as the plugin declares them. The included plugins use `/plugins/...`:
+
+- `ping` `GET /plugins/ping`
+- `ping2` `GET /plugins/ping2`
+- `user` `POST /plugins/user/connect` (form `username`, `password`, optional `remember_me`)
+- `example` `POST /plugins/example/connect`, same as `user`, meant to be copied
+
+Errors always come back like this:
+
+```json
+{ "type": "Validation", "message": "bad parameters", "details": ["..."] }
+```
+
+Loaded plugins are saved in the database and loaded again when the API restarts.
+
+## Endpoints
+
+- `GET /api/v1/ping` health check
+- `POST /api/v1/plugin/` load a plugin (`module` form field, token needed)
+- `DELETE /api/v1/plugin/` unload a plugin (`module` form field, token needed)
+- `GET /api/v1/plugin/` list loaded plugins and their routes (token needed)
+- `GET /swagger/index.html` swagger
+
+To regenerate the swagger docs:
+
+```sh
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -d ./cmd/api,./internal,./pkg/apperrors -g main.go -o docs
+```
+
+## Writing a plugin
+
+Easiest is to copy `modules/example` or `modules/ping`.
+
+A plugin implements `shared.Module`:
+
 ```go
-func (s *PingService) GetHandlerPattern() []*shared.HandlerDefinitionProto {
-    return []*shared.HandlerDefinitionProto{
-        {
-            Method: "GET",
-            Path: "/pingModule",
-            TargetFunc: "execute_ping",
-        },
-    }
+type Module interface {
+	GetHandlerPattern() []*HandlerDefinitionProto
+	GetFunctionSchemas() []*FunctionSchemaDefinition
+	CallFunc(ctx context.Context, funcName string, queryParams, formData map[string]any) (map[string]any, int, error)
 }
 ```
 
-## 6. API Endpoints
+- `GetHandlerPattern` returns the routes (method, path, function name)
+- `GetFunctionSchemas` returns a JSON schema per function, used to check the params before calling the plugin
+- `CallFunc` does the work and returns the JSON body + HTTP status
 
-### System
-* `GET /api/v1/ping`: Check API status.
-* `GET /swagger/*any`: Interactive Swagger documentation.
+Example route from the ping plugin:
 
-### Plugin Management
-* `POST /api/v1/plugin/`: Load a plugin binary from the `addons/` folder.
-* `GET /api/v1/plugin/`: List metadata and routes for all loaded plugins.
-* `DELETE /api/v1/plugin/`: Unload a specific plugin.
+```go
+func (s *PingService) GetHandlerPattern() []*shared.HandlerDefinitionProto {
+	return []*shared.HandlerDefinitionProto{
+		{
+			Method:     "GET",
+			Path:       "/plugins/ping",
+			TargetFunc: "execute_ping",
+		},
+	}
+}
+```
 
-## 7. Build Instructions
+And the main:
 
-Use the `Makefile` to manage the project lifecycle:
-* `make proto`: Generate Go code from `.proto` files.
-* `make build-modules`: Compile plugins located in the `modules/` directory.
-* `make build-api`: Compile the host application.
-* `make run`: Build and launch the entire platform.
+```go
+func main() {
+	plugin.Serve(&plugin.ServeConfig{
+		HandshakeConfig: shared.HandshakeConfig,
+		Plugins: map[string]plugin.Plugin{
+			"module": &shared.ModulePlugin{Impl: &PingService{}},
+		},
+		GRPCServer: plugin.DefaultGRPCServer,
+	})
+}
+```
+
+Build it into `addons/` (with `.exe` on Windows), add it to `build-modules` in the Makefile if you want, and load it with the API.
+
+## Dev CLI
+
+`make dev` opens a small terminal UI to pick a plugin `main.go`. Press `r` and it builds it to `addons/devPlugin`, unloads the old one and loads the new one on the running API. Useful to test a plugin without restarting everything. It reads `PORT` and `AUTH_TOKEN` from `.env` like the API.
