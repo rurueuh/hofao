@@ -15,7 +15,7 @@ func main() {
 		Output: os.Stderr,
 		Level:  hclog.Debug,
 	})
-	service := &user.Handler{Service: &user.Service{}, Logger: logger}
+	service := &user.Handler{Service: user.NewService(user.NewRepository(), logger), Logger: logger}
 
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: shared.HandshakeConfig,

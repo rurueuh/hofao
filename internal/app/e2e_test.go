@@ -77,7 +77,7 @@ func TestE2E_PluginDispatch(t *testing.T) {
 		assert.NoError(t, err)
 	}()
 
-	req, _ := http.NewRequest(http.MethodGet, "/pingModule", nil)
+	req, _ := http.NewRequest(http.MethodGet, "/plugins/ping", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 

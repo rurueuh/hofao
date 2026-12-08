@@ -11,7 +11,7 @@ import (
 var HandshakeConfig = plugin.HandshakeConfig{
 	ProtocolVersion:  1,
 	MagicCookieKey:   "CORE_PLUGIN_HANDSHAKE",
-	MagicCookieValue: "Hufao",
+	MagicCookieValue: "Hofao",
 }
 
 type Module interface {

@@ -1,4 +1,4 @@
-package exemple
+package example
 
 import (
 	"github.com/hashicorp/go-hclog"

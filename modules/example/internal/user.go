@@ -1,10 +1,10 @@
-package exemple
+package example
 
 import (
 	"context"
 	"errors"
+	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/hashicorp/go-hclog"
 	"github.com/rurueuh/hofaoAPI/shared"
 )
@@ -18,36 +18,31 @@ func (s *Handler) GetHandlerPattern() []*shared.HandlerDefinitionProto {
 	return []*shared.HandlerDefinitionProto{
 		{
 			Method:     "POST",
-			Path:       "/user/connect",
+			Path:       "/plugins/example/connect",
 			TargetFunc: "connect_user",
 		},
 	}
 }
 
 func (s *Handler) CallFunc(ctx context.Context, funcName string, queryParams, formData map[string]any) (map[string]any, int, error) {
-	s.Logger.Debug("test", "message", funcName)
-	s.Logger.Debug("test", "queryParams", queryParams)
-	s.Logger.Debug("test", "formData", formData)
+	s.Logger.Debug("call", "func", funcName, "query", queryParams)
 	switch funcName {
 	case "connect_user":
 		username, ok1 := formData["username"].(string)
 		password, ok2 := formData["password"].(string)
 		rememberMe, ok3 := formData["remember_me"].(bool)
 		lang, ok4 := queryParams["lang"].(string)
-		s.Logger.Debug("data enter", "rememberMe", rememberMe, "lang", lang)
 		if !ok1 || !ok2 || !ok3 || !ok4 {
-			return gin.H{"error": "bad enter", "ok1": ok1, "ok2": ok2, "ok3": ok3, "ok4": ok4}, 500, nil
+			return map[string]any{"type": "Validation", "message": "invalid parameters"}, http.StatusBadRequest, nil
 		}
-		data, code, err := s.Service.ConnectUser(username, password)
-		s.Logger.Debug("test", "data resend", data)
-		return data, code, err
+		s.Logger.Debug("connect", "username", username, "remember_me", rememberMe, "lang", lang)
+		return s.Service.ConnectUser(username, password)
 	default:
-		return nil, 500, errors.New("function not found")
+		return nil, http.StatusNotFound, errors.New("function not found")
 	}
-
 }
 
-const pingParamsSchema = `{
+const connectParamsSchema = `{
     "type": "object",
     "properties": {
         "query": {
@@ -61,7 +56,7 @@ const pingParamsSchema = `{
             "properties": {
                 "username": { "type": "string" },
                 "password": { "type": "string" },
-                "remember_me": { "type": "boolean" }
+                "remember_me": { "type": "boolean", "default": false }
             },
             "required": ["username", "password"]
         }
@@ -72,7 +67,7 @@ func (s *Handler) GetFunctionSchemas() []*shared.FunctionSchemaDefinition {
 	return []*shared.FunctionSchemaDefinition{
 		{
 			FuncName:         "connect_user",
-			ParamsSchemaJson: pingParamsSchema,
+			ParamsSchemaJson: connectParamsSchema,
 		},
 	}
 }

@@ -5,7 +5,7 @@ import (
 
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-plugin"
-	exemple "github.com/rurueuh/hofaoAPI/modules/exemple/internal"
+	example "github.com/rurueuh/hofaoAPI/modules/example/internal"
 	"github.com/rurueuh/hofaoAPI/shared"
 )
 
@@ -15,7 +15,7 @@ func main() {
 		Output: os.Stderr,
 		Level:  hclog.Debug,
 	})
-	service := &exemple.Handler{Service: &exemple.Service{}, Logger: logger}
+	service := &example.Handler{Service: example.NewService(example.NewRepository(), logger), Logger: logger}
 
 	plugin.Serve(&plugin.ServeConfig{
 		HandshakeConfig: shared.HandshakeConfig,

@@ -22,7 +22,7 @@ func (s *PingService) GetHandlerPattern() []*shared.HandlerDefinitionProto {
 	return []*shared.HandlerDefinitionProto{
 		{
 			Method:     "GET",
-			Path:       "/pingModule",
+			Path:       "/plugins/ping",
 			TargetFunc: "execute_ping",
 		},
 	}
