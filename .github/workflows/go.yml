@@ -19,7 +19,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.25.4'
+        go-version-file: go.mod
 
     - name: Install Build Dependencies
       run: |
@@ -49,7 +49,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v4
         with:
-          go-version: '1.25.4'
+          go-version-file: go.mod
 
       - name: Download Binaries
         uses: actions/download-artifact@v4
