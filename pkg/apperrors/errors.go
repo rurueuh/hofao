@@ -5,19 +5,21 @@ import "fmt"
 type Type string
 
 const (
-	TypeValidation        Type = "Validation"
-	TypeNotFound          Type = "NotFound"
-	TypeConflict          Type = "Conflict"
-	TypeInternal          Type = "Internal"
-	TypeUnauthorized      Type = "Unauthorized"
-	TypePermissionDenied  Type = "PermissionDenied"
-	TypePluginExecution   Type = "PluginExecutionError"
+	TypeValidation       Type = "Validation"
+	TypeNotFound         Type = "NotFound"
+	TypeConflict         Type = "Conflict"
+	TypeInternal         Type = "Internal"
+	TypeUnauthorized     Type = "Unauthorized"
+	TypePermissionDenied Type = "PermissionDenied"
+	TypePluginExecution  Type = "PluginExecutionError"
+	TypeTimeout          Type = "Timeout"
 )
 
 type AppError struct {
-	Type    Type   `json:"type"`
-	Message string `json:"message"`
-	err     error  `json:"-"`
+	Type    Type     `json:"type"`
+	Message string   `json:"message"`
+	Details []string `json:"details,omitempty"`
+	err     error    `json:"-"`
 }
 
 func (e *AppError) Error() string {
@@ -42,4 +44,9 @@ func Wrap(err error, errType Type, message string) *AppError {
 
 func Wrapf(err error, errType Type, format string, args ...interface{}) *AppError {
 	return &AppError{Type: errType, Message: fmt.Sprintf(format, args...), err: err}
+}
+
+func (e *AppError) WithDetails(details []string) *AppError {
+	e.Details = details
+	return e
 }

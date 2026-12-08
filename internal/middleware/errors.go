@@ -33,6 +33,8 @@ func ErrorHandler(logger hclog.Logger) gin.HandlerFunc {
 				c.JSON(http.StatusUnauthorized, appErr)
 			case apperrors.TypePermissionDenied:
 				c.JSON(http.StatusForbidden, appErr)
+			case apperrors.TypeTimeout:
+				c.JSON(http.StatusGatewayTimeout, appErr)
 			case apperrors.TypePluginExecution:
 				c.JSON(http.StatusInternalServerError, appErr)
 			default:
@@ -42,6 +44,6 @@ func ErrorHandler(logger hclog.Logger) gin.HandlerFunc {
 		}
 
 		logger.Error("Unhandled Internal Error", "error", err.Err)
-		c.JSON(http.StatusInternalServerError, gin.H{"type": "Internal", "message": "Unhandled Internal Error"})
+		c.JSON(http.StatusInternalServerError, apperrors.New(apperrors.TypeInternal, "unhandled internal error"))
 	}
 }

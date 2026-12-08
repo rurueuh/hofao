@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
 )
 
 func TimeoutMiddleware(timeout time.Duration) gin.HandlerFunc {
@@ -25,7 +26,7 @@ func TimeoutMiddleware(timeout time.Duration) gin.HandlerFunc {
 		case <-finished:
 			return
 		case <-ctx.Done():
-			c.AbortWithStatusJSON(http.StatusGatewayTimeout, gin.H{"error": "timeout exceeded"})
+			c.AbortWithStatusJSON(http.StatusGatewayTimeout, apperrors.New(apperrors.TypeTimeout, "timeout exceeded"))
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/qri-io/jsonschema"
 	"github.com/rurueuh/hofaoAPI/internal/plugin"
+	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
 )
 
 func convertToType(v string, targetType string) any {
@@ -86,6 +87,10 @@ func applyDefaults(schemaStr string, data map[string]any) {
 	}
 }
 
+func abortWithError(c *gin.Context, status int, err *apperrors.AppError) {
+	c.AbortWithStatusJSON(status, err)
+}
+
 func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		entry, schema, module, exists := svc.GetRoute(c.Request.Method, c.Request.URL.Path)
@@ -118,22 +123,19 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 			applyDefaults(schema.ParamsSchema, inputToValidate)
 			inputJSON, err := json.Marshal(inputToValidate)
 			if err != nil {
-				c.JSON(500, gin.H{"error": "Failed to marshal input for validation"})
-				c.Abort()
+				abortWithError(c, http.StatusInternalServerError, apperrors.Wrap(err, apperrors.TypeInternal, "failed to marshal input for validation"))
 				return
 			}
 
 			rs := &jsonschema.Schema{}
 			if err := json.Unmarshal([]byte(schema.ParamsSchema), rs); err != nil {
-				c.JSON(500, gin.H{"error": "Invalid schema provided by plugin: " + err.Error()})
-				c.Abort()
+				abortWithError(c, http.StatusInternalServerError, apperrors.Wrap(err, apperrors.TypePluginExecution, "invalid schema provided by plugin: "+err.Error()))
 				return
 			}
 
 			validationErrs, err := rs.ValidateBytes(context.Background(), inputJSON)
 			if err != nil {
-				c.JSON(500, gin.H{"error": "Error during schema validation: " + err.Error()})
-				c.Abort()
+				abortWithError(c, http.StatusInternalServerError, apperrors.Wrap(err, apperrors.TypeInternal, "schema validation failed: "+err.Error()))
 				return
 			}
 
@@ -144,11 +146,7 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 					details = append(details, vErr.Message)
 				}
 
-				c.JSON(http.StatusBadRequest, gin.H{
-					"error":   "Bad parameters",
-					"details": details,
-				})
-				c.Abort()
+				abortWithError(c, http.StatusBadRequest, apperrors.New(apperrors.TypeValidation, "bad parameters").WithDetails(details))
 				return
 			}
 		}
@@ -156,8 +154,7 @@ func Dispatcher(svc *plugin.Service) gin.HandlerFunc {
 		mod := *module
 		res, code, err := mod.CallFunc(c.Request.Context(), entry.TargetFunc, queryParams, formData)
 		if err != nil {
-			c.JSON(500, gin.H{"error": err.Error()})
-			c.Abort()
+			abortWithError(c, http.StatusInternalServerError, apperrors.Wrap(err, apperrors.TypePluginExecution, err.Error()))
 			return
 		}
 
