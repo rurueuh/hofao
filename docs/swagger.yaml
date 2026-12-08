@@ -1,21 +1,86 @@
 basePath: /api/v1
 definitions:
+  apperrors.AppError:
+    properties:
+      details:
+        items:
+          type: string
+        type: array
+      message:
+        type: string
+      type:
+        $ref: '#/definitions/apperrors.Type'
+    type: object
+  apperrors.Type:
+    enum:
+    - Validation
+    - NotFound
+    - Conflict
+    - Internal
+    - Unauthorized
+    - PermissionDenied
+    - PluginExecutionError
+    - Timeout
+    type: string
+    x-enum-varnames:
+    - TypeValidation
+    - TypeNotFound
+    - TypeConflict
+    - TypeInternal
+    - TypeUnauthorized
+    - TypePermissionDenied
+    - TypePluginExecution
+    - TypeTimeout
   ping.PingResponse:
     properties:
       message:
         example: pong
         type: string
     type: object
+  plugin.FunctionSchema:
+    properties:
+      params_schema:
+        type: string
+    type: object
+  plugin.PluginDTO:
+    properties:
+      metadata:
+        $ref: '#/definitions/plugin.PluginMetadata'
+      routes:
+        additionalProperties:
+          additionalProperties:
+            $ref: '#/definitions/plugin.RouteEntry'
+          type: object
+        type: object
+      schemas:
+        additionalProperties:
+          $ref: '#/definitions/plugin.FunctionSchema'
+        type: object
+    type: object
+  plugin.PluginMetadata:
+    properties:
+      binary_path:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  plugin.RouteEntry:
+    properties:
+      target_func:
+        type: string
+    type: object
 host: localhost:8080
 info:
   contact: {}
-  description: API du projet Hofao
+  description: Hofao project API
   title: Hofao
   version: "1.0"
 paths:
   /ping:
     get:
-      description: Récupère le statut du serveur
+      description: Get the status from the api
       produces:
       - application/json
       responses:
@@ -23,9 +88,96 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/ping.PingResponse'
-      summary: Tester la disponibilité
+      summary: Test Heartbeat
       tags:
       - System
+  /plugin:
+    delete:
+      consumes:
+      - application/x-www-form-urlencoded
+      description: Unload the plugin in the internal system
+      parameters:
+      - description: name of the module
+        in: formData
+        name: module
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+      security:
+      - AuthToken: []
+      summary: Unload a plugin
+      tags:
+      - Plugin
+    get:
+      description: List the loaded plugins with their routes and schemas
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/plugin.PluginDTO'
+              type: array
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+      security:
+      - AuthToken: []
+      summary: List loaded plugins
+      tags:
+      - Plugin
+    post:
+      consumes:
+      - application/x-www-form-urlencoded
+      description: Load a plugin in the internal plugin system
+      parameters:
+      - description: name of the module
+        in: formData
+        name: module
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/apperrors.AppError'
+      security:
+      - AuthToken: []
+      summary: Load a plugin
+      tags:
+      - Plugin
 securityDefinitions:
   AuthToken:
     in: header

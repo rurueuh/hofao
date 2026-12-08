@@ -1,7 +1,7 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "API du projet Hofao",
+        "description": "Hofao project API",
         "title": "Hofao",
         "contact": {},
         "version": "1.0"
@@ -11,14 +11,14 @@
     "paths": {
         "/ping": {
             "get": {
-                "description": "Récupère le statut du serveur",
+                "description": "Get the status from the api",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "System"
                 ],
-                "summary": "Tester la disponibilité",
+                "summary": "Test Heartbeat",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -28,15 +28,245 @@
                     }
                 }
             }
+        },
+        "/plugin": {
+            "get": {
+                "security": [
+                    {
+                        "AuthToken": []
+                    }
+                ],
+                "description": "List the loaded plugins with their routes and schemas",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Plugin"
+                ],
+                "summary": "List loaded plugins",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/plugin.PluginDTO"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "AuthToken": []
+                    }
+                ],
+                "description": "Load a plugin in the internal plugin system",
+                "consumes": [
+                    "application/x-www-form-urlencoded"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Plugin"
+                ],
+                "summary": "Load a plugin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "name of the module",
+                        "name": "module",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "AuthToken": []
+                    }
+                ],
+                "description": "Unload the plugin in the internal system",
+                "consumes": [
+                    "application/x-www-form-urlencoded"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Plugin"
+                ],
+                "summary": "Unload a plugin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "name of the module",
+                        "name": "module",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/apperrors.AppError"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
+        "apperrors.AppError": {
+            "type": "object",
+            "properties": {
+                "details": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "message": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/apperrors.Type"
+                }
+            }
+        },
+        "apperrors.Type": {
+            "type": "string",
+            "enum": [
+                "Validation",
+                "NotFound",
+                "Conflict",
+                "Internal",
+                "Unauthorized",
+                "PermissionDenied",
+                "PluginExecutionError",
+                "Timeout"
+            ],
+            "x-enum-varnames": [
+                "TypeValidation",
+                "TypeNotFound",
+                "TypeConflict",
+                "TypeInternal",
+                "TypeUnauthorized",
+                "TypePermissionDenied",
+                "TypePluginExecution",
+                "TypeTimeout"
+            ]
+        },
         "ping.PingResponse": {
             "type": "object",
             "properties": {
                 "message": {
                     "type": "string",
                     "example": "pong"
+                }
+            }
+        },
+        "plugin.FunctionSchema": {
+            "type": "object",
+            "properties": {
+                "params_schema": {
+                    "type": "string"
+                }
+            }
+        },
+        "plugin.PluginDTO": {
+            "type": "object",
+            "properties": {
+                "metadata": {
+                    "$ref": "#/definitions/plugin.PluginMetadata"
+                },
+                "routes": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/definitions/plugin.RouteEntry"
+                        }
+                    }
+                },
+                "schemas": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/plugin.FunctionSchema"
+                    }
+                }
+            }
+        },
+        "plugin.PluginMetadata": {
+            "type": "object",
+            "properties": {
+                "binary_path": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "plugin.RouteEntry": {
+            "type": "object",
+            "properties": {
+                "target_func": {
+                    "type": "string"
                 }
             }
         }
