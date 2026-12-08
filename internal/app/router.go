@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/hashicorp/go-hclog"
-	"github.com/rurueuh/hofaoAPI/internal/middleware"
+	"github.com/rurueuh/hofao/internal/middleware"
 )
 
 func NewRouter(logger hclog.Logger) *gin.Engine {

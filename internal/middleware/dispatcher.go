@@ -9,8 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/qri-io/jsonschema"
-	"github.com/rurueuh/hofaoAPI/internal/plugin"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
+	"github.com/rurueuh/hofao/internal/plugin"
+	"github.com/rurueuh/hofao/pkg/apperrors"
 )
 
 func convertToType(v string, targetType string) any {

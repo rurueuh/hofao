@@ -5,8 +5,8 @@ import (
 
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-plugin"
-	example "github.com/rurueuh/hofaoAPI/modules/example/internal"
-	"github.com/rurueuh/hofaoAPI/shared"
+	example "github.com/rurueuh/hofao/modules/example/internal"
+	"github.com/rurueuh/hofao/shared"
 )
 
 func main() {

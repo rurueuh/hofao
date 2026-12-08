@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/hashicorp/go-hclog"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
+	"github.com/rurueuh/hofao/pkg/apperrors"
 )
 
 func ErrorHandler(logger hclog.Logger) gin.HandlerFunc {

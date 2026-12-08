@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-hclog"
 	"github.com/hashicorp/go-plugin"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
-	"github.com/rurueuh/hofaoAPI/shared"
+	"github.com/rurueuh/hofao/pkg/apperrors"
+	"github.com/rurueuh/hofao/shared"
 	"gorm.io/gorm"
 )
 

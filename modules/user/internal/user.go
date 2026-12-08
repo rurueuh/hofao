@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/hashicorp/go-hclog"
-	"github.com/rurueuh/hofaoAPI/shared"
+	"github.com/rurueuh/hofao/shared"
 )
 
 type Handler struct {

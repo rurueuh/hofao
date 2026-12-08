@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/rurueuh/hofaoAPI/internal/plugin"
-	"github.com/rurueuh/hofaoAPI/pkg/config"
+	"github.com/rurueuh/hofao/internal/plugin"
+	"github.com/rurueuh/hofao/pkg/config"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

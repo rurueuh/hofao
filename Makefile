@@ -1,4 +1,4 @@
-BINARY_NAME=hofao_api
+BINARY_NAME=hofao
 MODULES_DIR=addons
 PROTO_SRC=shared/module.proto
 

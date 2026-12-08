@@ -5,7 +5,7 @@ import (
 	"log"
 	"sync"
 
-	"github.com/rurueuh/hofaoAPI/internal/plugin"
+	"github.com/rurueuh/hofao/internal/plugin"
 )
 
 func BootPlugins(repo *plugin.Repository, service *plugin.Service) error {

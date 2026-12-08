@@ -1,4 +1,4 @@
-# Hofao API
+# Hofao
 
 Go API (Gin + GORM/MySQL) where features are added as plugins. Each plugin is a separate binary started with [hashicorp/go-plugin](https://github.com/hashicorp/go-plugin) and talks to the API over gRPC, so you can load / unload them while the API is running.
 

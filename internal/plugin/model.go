@@ -2,7 +2,7 @@ package plugin
 
 import (
 	"github.com/hashicorp/go-plugin"
-	"github.com/rurueuh/hofaoAPI/shared"
+	"github.com/rurueuh/hofao/shared"
 )
 
 type PluginMetadata struct {

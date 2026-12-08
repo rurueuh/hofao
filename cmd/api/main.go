@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
-	_ "github.com/rurueuh/hofaoAPI/docs"
-	"github.com/rurueuh/hofaoAPI/internal/app"
+	_ "github.com/rurueuh/hofao/docs"
+	"github.com/rurueuh/hofao/internal/app"
 )
 
 // @title           Hofao

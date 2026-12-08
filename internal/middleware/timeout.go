@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
+	"github.com/rurueuh/hofao/pkg/apperrors"
 )
 
 func TimeoutMiddleware(timeout time.Duration) gin.HandlerFunc {

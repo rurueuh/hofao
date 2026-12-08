@@ -12,8 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/hashicorp/go-hclog"
-	"github.com/rurueuh/hofaoAPI/internal/middleware"
-	"github.com/rurueuh/hofaoAPI/internal/plugin"
+	"github.com/rurueuh/hofao/internal/middleware"
+	"github.com/rurueuh/hofao/internal/plugin"
 	"github.com/stretchr/testify/assert"
 	"gorm.io/gorm"
 )

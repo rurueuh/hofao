@@ -2,7 +2,7 @@ package app
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/rurueuh/hofaoAPI/pkg/config"
+	"github.com/rurueuh/hofao/pkg/config"
 	"gorm.io/gorm"
 )
 

@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
+	"github.com/rurueuh/hofao/pkg/apperrors"
 )
 
 type Handler struct {

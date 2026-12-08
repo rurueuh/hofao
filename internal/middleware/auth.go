@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
+	"github.com/rurueuh/hofao/pkg/apperrors"
 )
 
 func AuthMiddleware(validToken [32]byte) gin.HandlerFunc {

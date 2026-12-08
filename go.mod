@@ -1,4 +1,4 @@
-module github.com/rurueuh/hofaoAPI
+module github.com/rurueuh/hofao
 
 go 1.24.0
 

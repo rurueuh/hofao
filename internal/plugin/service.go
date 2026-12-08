@@ -5,8 +5,8 @@ import (
 	"sync"
 
 	"github.com/hashicorp/go-hclog"
-	"github.com/rurueuh/hofaoAPI/pkg/apperrors"
-	"github.com/rurueuh/hofaoAPI/shared"
+	"github.com/rurueuh/hofao/pkg/apperrors"
+	"github.com/rurueuh/hofao/shared"
 )
 
 type Service struct {
