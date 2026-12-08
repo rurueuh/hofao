@@ -6,18 +6,21 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/filepicker"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/joho/godotenv"
 )
 
-type ViewStade int
+type ViewState int
 
 const (
-	StateFileSelector ViewStade = iota
+	StateFileSelector ViewState = iota
 	StateReload
 )
 
@@ -26,7 +29,7 @@ type model struct {
 	selectedFile string
 	quitting     bool
 	err          error
-	view         ViewStade
+	view         ViewState
 	lastAction   string
 }
 
@@ -42,11 +45,22 @@ func clearErrorAfter(t time.Duration) tea.Cmd {
 	})
 }
 
+func apiPort() string {
+	if port := os.Getenv("PORT"); port != "" {
+		return port
+	}
+	return "8080"
+}
+
 func doBuildAndReload(sourcePath string) tea.Cmd {
 	return func() tea.Msg {
-		baseURL := "http://localhost:8080/api/v1/plugin/"
+		baseURL := "http://localhost:" + apiPort() + "/api/v1/plugin/"
 		moduleName := "devPlugin"
-		binPath := "./addons/devPlugin.exe"
+		binPath := "./addons/devPlugin"
+		if runtime.GOOS == "windows" {
+			binPath += ".exe"
+		}
+		authHeader := "Bearer " + os.Getenv("AUTH_TOKEN")
 
 		cmd := exec.Command("go", "build", "-o", binPath, sourcePath)
 		var stderr bytes.Buffer
@@ -62,6 +76,7 @@ func doBuildAndReload(sourcePath string) tea.Cmd {
 		unloadValues.Set("module", moduleName)
 
 		reqUnload, _ := http.NewRequest(http.MethodDelete, baseURL+"?"+unloadValues.Encode(), nil)
+		reqUnload.Header.Set("Authorization", authHeader)
 		respUnload, err := client.Do(reqUnload)
 		if err == nil {
 			respUnload.Body.Close()
@@ -70,7 +85,10 @@ func doBuildAndReload(sourcePath string) tea.Cmd {
 		loadValues := url.Values{}
 		loadValues.Set("module", moduleName)
 
-		respLoad, err := client.PostForm(baseURL, loadValues)
+		reqLoad, _ := http.NewRequest(http.MethodPost, baseURL, strings.NewReader(loadValues.Encode()))
+		reqLoad.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		reqLoad.Header.Set("Authorization", authHeader)
+		respLoad, err := client.Do(reqLoad)
 		if err != nil {
 			return reloadFinishedMsg("API Error: Hofao host unreachable")
 		}
@@ -170,6 +188,8 @@ func (m model) View() string {
 }
 
 func main() {
+	_ = godotenv.Load()
+
 	fp := filepicker.New()
 	fp.AllowedTypes = []string{".go"}
 	fp.CurrentDirectory = "./modules"
